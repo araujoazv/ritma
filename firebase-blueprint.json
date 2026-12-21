@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "Habit": {
+      "title": "Habit",
+      "description": "A user's recurring habit definition with schedule, tracking mode, and visual styling.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this habit.",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the habit.",
+          "maxLength": 60
+        },
+        "period": {
+          "type": "string",
+          "description": "Time-of-day grouping label.",
+          "enum": ["MANHÃ", "DIA", "NOITE", "TODO O DIA"]
+        },
+        "mode": {
+          "type": "string",
+          "description": "Tracking mode for the habit.",
+          "enum": ["binary", "timer", "counter"]
+        },
+        "target": {
+          "type": "number",
+          "description": "Daily numeric goal (1 for binary, minutes for timer, count for counter)."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Optional unit label (e.g., min, copos).",
+          "maxLength": 24
+        },
+        "color": {
+          "type": "string",
+          "description": "Hex accent color for the habit tile.",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Icon identifier key.",
+          "maxLength": 24
+        },
+        "days": {
+          "type": "array",
+          "description": "Scheduled days of week (0=Sunday .. 6=Saturday)."
+        },
+        "order": {
+          "type": "number",
+          "description": "Display sort order."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        }
+      },
+      "required": ["ownerId", "name", "period", "mode", "target", "color", "icon", "days", "order", "createdAt"]
+    },
+    "Checkin": {
+      "title": "Checkin",
+      "description": "A single day's recorded progress value for a specific habit.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this check-in.",
+          "maxLength": 128
+        },
+        "habitId": {
+          "type": "string",
+          "description": "Document ID of the associated habit.",
+          "maxLength": 100
+        },
+        "day": {
+          "type": "string",
+          "description": "Calendar date in YYYY-MM-DD format.",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "value": {
+          "type": "number",
+          "description": "Recorded progress value for the day."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["ownerId", "habitId", "day", "value", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/habits/{habitId}": {
+      "schema": "Habit",
+      "description": "Top-level collection of user habits scoped by ownerId."
+    },
+    "/checkins/{checkinId}": {
+      "schema": "Checkin",
+      "description": "Top-level collection of daily habit check-ins scoped by ownerId."
+    }
+  }
+}
