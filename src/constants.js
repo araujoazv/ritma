@@ -90,7 +90,7 @@ export const REMINDER_CATEGORIES = [
   { id: 'hábito',   label: 'Hábito',   color: '#A3E635', icon: 'checkCircle' },
   { id: 'finanças', label: 'Finanças', color: '#34D399', icon: 'wallet' },
   { id: 'diário',   label: 'Diário',   color: '#B197FC', icon: 'bookOpen' },
-  { id: 'memória',  label: 'Memória',  color: '#FF6B9D', icon: 'camera' },
+  { id: 'memória',  label: 'Memória',  color: '#FF6B9D', icon: 'memory' },
   { id: 'geral',    label: 'Geral',    color: '#FACC48', icon: 'bell' }
 ];
 

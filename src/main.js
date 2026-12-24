@@ -9,7 +9,7 @@ import {
 } from './state.js';
 import { TODAY_STR, YEAR, addDays, dayStat, escapeHtml, getGreetingByHour, got, isDue, isReducedMotion, perfectDayStats } from './utils.js';
 import { confirmAction, dismissConfirmModalIfOpen, initConfetti, showToast, startReminderLoop } from './ui/feedback.js';
-import { bindGlassInteractions } from './ui/glassEffect.js';
+import { bindGlassInteractions, initAppleGlassFilters } from './ui/glassEffect.js';
 import { refreshAllSegmentPills } from './ui/segmentedBar.js';
 import { renderTodayTabView } from './views/todayView.js';
 import { renderGoalsTabView } from './views/goalsView.js';
@@ -205,9 +205,9 @@ function bindDockLensing(nav) {
     }
 
     const lensW = nearest.offsetWidth + 10;
-    const lensH = nearest.offsetHeight + 6;
+    const lensH = nearest.offsetHeight + 8;
     const pillLeft = clamp(localX - lensW / 2, 4, rect.width - lensW - 4);
-    const pillTop = nearest.offsetTop - 3;
+    const pillTop = nearest.offsetTop - 4;
 
     const reduced = isReducedMotion();
     const sx = reduced ? 1 : 1 + Math.min(0.11, Math.abs(vx) * 0.018);
@@ -221,7 +221,7 @@ function bindDockLensing(nav) {
       nav.style.setProperty('--lens-x', `${localX.toFixed(1)}px`);
       nav.style.setProperty('--lens-y', `${localY.toFixed(1)}px`);
       nav.style.setProperty('--lens-active', '1');
-      applyProximity(localX, 0.18, 4.5);
+      applyProximity(localX, 0.14, 0);
     }
   };
 
@@ -422,8 +422,8 @@ function renderTopBarAndDock() {
       </button>
     `;
     nav.innerHTML =
-      `<span class="liquid-dock-backdrop" aria-hidden="true"></span>` +
       `<span class="liquid-dock-refract" aria-hidden="true"></span>` +
+      `<span class="liquid-dock-backdrop" aria-hidden="true"></span>` +
       `<span class="liquid-dock-caustic" aria-hidden="true"></span>` +
       `<span id="liquid-dock-pill" class="liquid-dock-pill" aria-hidden="true"></span>` +
       [renderTabBtn(tabs[0]), renderTabBtn(tabs[1]), centerAddBtn, renderTabBtn(tabs[2]), renderTabBtn(tabs[3])].join('');
@@ -517,14 +517,36 @@ function renderTopBarAndDock() {
 }
 
 function renderAll() {
+  const preserveScroll = state._preserveScrollOnRender !== false;
+  state._preserveScrollOnRender = true;
+  const savedX = window.scrollX;
+  const savedY = window.scrollY;
+
   syncHashFromState();
   applyThemeAndPrefs();
   renderTopBarAndDock();
+
   const main = document.getElementById('main-content');
+  const prevMinH = preserveScroll ? main.offsetHeight : 0;
+  if (prevMinH > 0) main.style.minHeight = `${prevMinH}px`;
+
   if (state.tab === 'today') renderTodayTabView(main, callbacks);
   else if (state.tab === 'goals') renderGoalsTabView(main, callbacks);
   else if (state.tab === 'finance') renderFinanceTabView(main, callbacks);
   else if (state.tab === 'journey') renderJourneyTabView(main, callbacks);
+
+  if (prevMinH > 0) main.style.minHeight = '';
+
+  if (preserveScroll && (window.scrollY !== savedY || window.scrollX !== savedX)) {
+    window.scrollTo({ left: savedX, top: savedY, behavior: 'instant' });
+  }
+  if (preserveScroll && savedY > 0) {
+    requestAnimationFrame(() => {
+      if (Math.abs(window.scrollY - savedY) > 2) {
+        window.scrollTo({ left: savedX, top: savedY, behavior: 'instant' });
+      }
+    });
+  }
 }
 
 registerRenderer(renderAll);
@@ -644,6 +666,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+initAppleGlassFilters();
 bindGlassInteractions();
 
 let lastGreetingText = getGreetingByHour();

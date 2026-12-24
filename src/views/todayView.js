@@ -29,11 +29,6 @@ export function renderTodayTabView(container, callbacks) {
     <div id="today-sub-content"></div>
   `;
 
-  bindSegmentedBar(container, 'today-seg', (nextSub) => {
-    state.subTab.today = nextSub;
-    navigateTo('today', nextSub);
-  });
-
   const addItemBtn = container.querySelector('#monthly-add-item-btn');
   if (addItemBtn) {
     addItemBtn.addEventListener('click', () => callbacks.openPlannerModal(null, state.calendarSelectedDay));
@@ -42,6 +37,11 @@ export function renderTodayTabView(container, callbacks) {
   const slot = container.querySelector('#today-sub-content');
   if (sub === 'monthly') renderMonthlyView(slot, callbacks);
   else renderTodayDashboard(slot, callbacks);
+
+  bindSegmentedBar(container, 'today-seg', (nextSub) => {
+    state.subTab.today = nextSub;
+    navigateTo('today', nextSub);
+  });
 }
 
 function renderTodayDashboard(container, callbacks) {
@@ -292,7 +292,7 @@ function renderTodayDashboard(container, callbacks) {
           <span>${formatLongDatePt(day).toUpperCase()}</span>
           ${day !== TODAY_STR ? `<button type="button" id="jump-today-btn" class="liquid-chip is-active !min-h-[26px] !px-2.5 !py-0.5 !text-[10px]">Voltar para hoje</button>` : ''}
         </div>
-        <h1 id="today-greeting" class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(greeting)}, ${escapeHtml(userName)}.</h1>
+        <h1 id="today-greeting" class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(greeting)}, ${escapeHtml(userName)}</h1>
         <p class="text-xs sm:text-sm mt-1.5" style="color: var(--hl-text-muted);">${subtitleHtml}</p>
       </div>
       <div class="flex items-center gap-1.5 max-w-full">
@@ -378,7 +378,7 @@ function renderTodayDashboard(container, callbacks) {
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="w-8 h-8 rounded-xl flex items-center justify-center" style="background: rgba(255,107,157,0.16); color: var(--hl-rose-text);">
-                    ${iconSvg('camera', 'w-4 h-4')}
+                    ${iconSvg('memory', 'w-4 h-4')}
                   </span>
                   <div>
                     <h3 class="text-sm font-extrabold">Memória do dia</h3>

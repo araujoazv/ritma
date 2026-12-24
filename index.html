@@ -17,12 +17,25 @@
 </head>
 <body class="p-0 m-0 antialiased">
   <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
-  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">
+  <svg id="apple-glass-defs" aria-hidden="true" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;">
     <defs>
-      <filter id="liquid-dock-lens" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.014 0.048" numOctaves="2" seed="5" result="noise" />
-        <feGaussianBlur in="noise" stdDeviation="2.5" result="smoothNoise" />
-        <feDisplacementMap in="SourceGraphic" in2="smoothNoise" scale="11" xChannelSelector="R" yChannelSelector="G" />
+      <filter id="apple-glass-pill-filter" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feFlood flood-color="#808080" result="neutral" />
+        <feImage id="apple-glass-pill-img" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="dispMap" />
+        <feMerge result="safeMap">
+          <feMergeNode in="neutral" />
+          <feMergeNode in="dispMap" />
+        </feMerge>
+        <feDisplacementMap in="SourceGraphic" in2="safeMap" scale="0.032" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <filter id="apple-glass-loupe-filter" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feFlood flood-color="#808080" result="neutral" />
+        <feImage id="apple-glass-loupe-img" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="dispMap" />
+        <feMerge result="safeMap">
+          <feMergeNode in="neutral" />
+          <feMergeNode in="dispMap" />
+        </feMerge>
+        <feDisplacementMap in="SourceGraphic" in2="safeMap" scale="0.068" xChannelSelector="R" yChannelSelector="G" />
       </filter>
     </defs>
   </svg>

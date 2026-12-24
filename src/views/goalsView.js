@@ -56,16 +56,16 @@ export function renderGoalsTabView(container, callbacks) {
     <div id="goals-sub-content"></div>
   `;
 
-  bindSegmentedBar(container, 'goals-seg', (nextSub) => {
-    navigateTo('goals', nextSub);
-  });
-
   container.querySelector('#goals-new-dream-btn')?.addEventListener('click', () => callbacks.openGoalModal(null));
   container.querySelector('#goals-new-habit-btn')?.addEventListener('click', () => callbacks.openHabitModal(null));
 
   const slot = container.querySelector('#goals-sub-content');
   if (sub === 'dreams') renderDreamsView(slot, callbacks);
   else renderHabitsManagementView(slot, callbacks);
+
+  bindSegmentedBar(container, 'goals-seg', (nextSub) => {
+    navigateTo('goals', nextSub);
+  });
 }
 
 // =========================================================================

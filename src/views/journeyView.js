@@ -24,22 +24,17 @@ export function renderJourneyTabView(container, callbacks) {
       ${renderSegmentedBar('journey-seg', [
         { id: 'plan', label: 'Plano', icon: 'compass' },
         { id: 'journal', label: 'Diário', icon: 'bookOpen' },
-        { id: 'memories', label: 'Memórias', icon: 'camera' },
+        { id: 'memories', label: 'Memórias', icon: 'memory' },
         { id: 'insights', label: 'Insights', icon: 'barChart' }
       ], sub, 'Seções da Jornada')}
       ${sub === 'journal' ? `
         <button type="button" id="jrn-new-btn" class="liquid-btn-primary">${iconSvg('plus', 'w-4 h-4')}<span>Nova entrada</span></button>
       ` : (sub === 'memories' ? `
-        <button type="button" id="mem-new-btn" class="liquid-btn-primary">${iconSvg('camera', 'w-4 h-4')}<span>Memória de hoje</span></button>
+        <button type="button" id="mem-new-btn" class="liquid-btn-primary">${iconSvg('memory', 'w-4 h-4')}<span>Memória de hoje</span></button>
       ` : '')}
     </div>
     <div id="journey-sub-content"></div>
   `;
-
-  bindSegmentedBar(container, 'journey-seg', (nextSub) => {
-    stopYearReplay();
-    navigateTo('journey', nextSub);
-  });
 
   container.querySelector('#jrn-new-btn')?.addEventListener('click', () => callbacks.openJournalModal(null));
   container.querySelector('#mem-new-btn')?.addEventListener('click', () => callbacks.openMemoryModal(TODAY_STR));
@@ -49,6 +44,11 @@ export function renderJourneyTabView(container, callbacks) {
   else if (sub === 'memories') renderMemoriesView(slot, callbacks);
   else if (sub === 'insights') renderInsightsView(slot);
   else renderPlanAndYearWallView(slot, callbacks);
+
+  bindSegmentedBar(container, 'journey-seg', (nextSub) => {
+    stopYearReplay();
+    navigateTo('journey', nextSub);
+  });
 }
 
 // =========================================================================
@@ -193,7 +193,7 @@ function renderPlanAndYearWallView(container, callbacks) {
           </button>
         </div>
         <div class="flex flex-wrap items-center gap-3 text-xs" style="color: var(--hl-text-muted);">
-          <span class="inline-flex items-center gap-1.5">${iconSvg('camera', 'w-3.5 h-3.5')} <strong class="tnum">${state.memories.length}</strong> memórias</span>
+          <span class="inline-flex items-center gap-1.5">${iconSvg('memory', 'w-3.5 h-3.5')} <strong class="tnum">${state.memories.length}</strong> memórias</span>
           <span class="inline-flex items-center gap-1.5">${iconSvg('bookOpen', 'w-3.5 h-3.5')} <strong class="tnum">${state.journalEntries.length}</strong> páginas no diário</span>
           <span class="inline-flex items-center gap-1.5">${iconSvg('target', 'w-3.5 h-3.5')} <strong class="tnum">${state.goals.length}</strong> sonhos</span>
         </div>

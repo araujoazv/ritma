@@ -41,6 +41,7 @@ export const state = {
   insightsRange: '12w',
   editingHabitId: null,
   lastAnimatedHabitId: null,
+  _preserveScrollOnRender: true,
 
   // Auth banner
   showPopupFallback: window.self !== window.top,
@@ -95,11 +96,14 @@ export function applyHashToState() {
 }
 
 export function navigateTo(tab, sub = null) {
+  const nextSub = sub || state.subTab[tab];
+  const changed = state.tab !== tab || state.subTab[tab] !== nextSub;
   state.tab = tab;
   if (sub) state.subTab[tab] = sub;
   syncHashFromState();
+  state._preserveScrollOnRender = !changed;
   triggerRender();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (changed) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 export function resetToDemoState() {

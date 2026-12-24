@@ -75,7 +75,7 @@ export function openQuickAddSheet(callbacks) {
     { id: 'tx',     title: 'Transação (R$)',   desc: 'Receita ou gasto 50/30/20',   color: '#34D399', icon: 'wallet' },
     { id: 'plan',   title: 'Tarefa ou evento', desc: 'Agendar no calendário',       color: '#B197FC', icon: 'calendarPlain' },
     { id: 'journal',title: 'Diário',           desc: 'Escrever reflexão e humor',   color: '#38BDF8', icon: 'bookOpen' },
-    { id: 'memory', title: 'Memória do dia',   desc: 'Foto e legenda âncora',       color: '#FF6B9D', icon: 'camera' }
+    { id: 'memory', title: 'Memória do dia',   desc: 'Guarde um momento para recordar', color: '#FF6B9D', icon: 'memory' }
   ];
 
   const body = openDynamicModal(`

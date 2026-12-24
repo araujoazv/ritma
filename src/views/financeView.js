@@ -41,8 +41,6 @@ export function renderFinanceTabView(container, callbacks) {
     <div id="finance-sub-content"></div>
   `;
 
-  bindSegmentedBar(container, 'finance-seg', (nextSub) => navigateTo('finance', nextSub));
-
   container.querySelector('#fin-prev-month')?.addEventListener('click', () => { state.financeMonth = shiftMonth(state.financeMonth, -1); triggerRender(); });
   container.querySelector('#fin-next-month')?.addEventListener('click', () => { state.financeMonth = shiftMonth(state.financeMonth, 1); triggerRender(); });
   container.querySelector('#fin-primary-cta').addEventListener('click', () => {
@@ -54,6 +52,8 @@ export function renderFinanceTabView(container, callbacks) {
   if (sub === 'transactions') renderTransactionsView(slot, callbacks);
   else if (sub === 'annual') renderAnnualBillsView(slot, callbacks);
   else renderBudget503020View(slot, callbacks);
+
+  bindSegmentedBar(container, 'finance-seg', (nextSub) => navigateTo('finance', nextSub));
 }
 
 function renderBudget503020View(container, callbacks) {
