@@ -7,7 +7,7 @@ import { flameSvg, iconSvg } from './icons.js';
 import {
   applyHashToState, navigateTo, registerRenderer, resolveEffectiveTheme, state, syncHashFromState
 } from './state.js';
-import { TODAY_STR, YEAR, addDays, dayStat, escapeHtml, got, isDue, perfectDayStats } from './utils.js';
+import { TODAY_STR, YEAR, addDays, dayStat, escapeHtml, got, isDue, isReducedMotion, perfectDayStats } from './utils.js';
 import { confirmAction, dismissConfirmModalIfOpen, initConfetti, showToast, startReminderLoop } from './ui/feedback.js';
 import { refreshAllSegmentPills } from './ui/segmentedBar.js';
 import { renderTodayTabView } from './views/todayView.js';
@@ -106,6 +106,68 @@ function applyThemeAndPrefs() {
 // TOP BAR & FLOATING LIQUID GLASS DOCK
 // =========================================================================
 let dockMounted = false;
+let dockMorphTimer = null;
+
+function bindDockLensing(nav) {
+  const buttons = () => Array.from(nav.querySelectorAll('button.liquid-tab, #dock-new-btn'));
+  let rafId = null;
+  let lastPointer = null;
+
+  const resetLens = () => {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    lastPointer = null;
+    nav.style.setProperty('--lens-active', '0');
+    for (const btn of buttons()) {
+      btn.style.setProperty('--lens-scale', '1');
+      btn.style.setProperty('--lens-lift', '0px');
+    }
+  };
+
+  const applyLens = () => {
+    rafId = null;
+    if (!lastPointer || isReducedMotion()) return;
+    const rect = nav.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, lastPointer.clientX - rect.left));
+    const y = Math.max(0, Math.min(rect.height, lastPointer.clientY - rect.top));
+    nav.style.setProperty('--lens-x', `${x.toFixed(1)}px`);
+    nav.style.setProperty('--lens-y', `${y.toFixed(1)}px`);
+    nav.style.setProperty('--lens-active', '1');
+
+    const sigma2 = 2 * 64 * 64;
+    for (const btn of buttons()) {
+      const bRect = btn.getBoundingClientRect();
+      const center = bRect.left + bRect.width / 2 - rect.left;
+      const dist = x - center;
+      const influence = Math.exp(-(dist * dist) / sigma2);
+      const gain = btn.id === 'dock-new-btn' ? 0.10 : 0.13;
+      btn.style.setProperty('--lens-scale', (1 + influence * gain).toFixed(3));
+      btn.style.setProperty('--lens-lift', `${(-influence * 3.2).toFixed(2)}px`);
+    }
+  };
+
+  const scheduleLens = (e) => {
+    if (isReducedMotion()) return;
+    lastPointer = { clientX: e.clientX, clientY: e.clientY };
+    if (!rafId) rafId = requestAnimationFrame(applyLens);
+  };
+
+  nav.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    scheduleLens(e);
+  });
+  nav.addEventListener('pointerdown', (e) => {
+    if (isReducedMotion() || e.pointerType !== 'touch') return;
+    const rect = nav.getBoundingClientRect();
+    nav.style.setProperty('--lens-x', `${Math.max(0, Math.min(rect.width, e.clientX - rect.left)).toFixed(1)}px`);
+    nav.style.setProperty('--lens-y', `${Math.max(0, Math.min(rect.height, e.clientY - rect.top)).toFixed(1)}px`);
+    nav.style.setProperty('--lens-active', '1');
+  });
+  nav.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'touch') resetLens();
+  });
+  nav.addEventListener('pointerleave', resetLens);
+  nav.addEventListener('pointercancel', resetLens);
+}
 
 function updateDockPill(animate = true) {
   const nav = document.getElementById('main-tabs');
@@ -114,16 +176,27 @@ function updateDockPill(animate = true) {
   const activeBtn = nav.querySelector(`button[data-tab="${state.tab}"]`);
   if (!activeBtn) return;
 
+  const prevTransform = pill.style.transform;
+  const nextTransform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+
   if (!animate) pill.classList.remove('is-ready');
   pill.style.width = `${activeBtn.offsetWidth}px`;
   pill.style.height = `${activeBtn.offsetHeight}px`;
-  pill.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+  pill.style.transform = nextTransform;
 
   if (!animate) {
     pill.style.opacity = '1';
     requestAnimationFrame(() => requestAnimationFrame(() => pill.classList.add('is-ready')));
   } else {
     pill.classList.add('is-ready');
+    if (!isReducedMotion() && prevTransform && prevTransform !== nextTransform) {
+      if (dockMorphTimer) clearTimeout(dockMorphTimer);
+      pill.classList.add('is-morphing');
+      dockMorphTimer = setTimeout(() => {
+        pill.classList.remove('is-morphing');
+        dockMorphTimer = null;
+      }, 260);
+    }
   }
 }
 
@@ -173,6 +246,9 @@ function renderTopBarAndDock() {
       </button>
     `;
     nav.innerHTML =
+      `<span class="liquid-dock-backdrop" aria-hidden="true"></span>` +
+      `<span class="liquid-dock-refract" aria-hidden="true"></span>` +
+      `<span class="liquid-dock-caustic" aria-hidden="true"></span>` +
       `<span id="liquid-dock-pill" class="liquid-dock-pill" aria-hidden="true"></span>` +
       [renderTabBtn(tabs[0]), renderTabBtn(tabs[1]), centerAddBtn, renderTabBtn(tabs[2]), renderTabBtn(tabs[3])].join('');
 
@@ -184,6 +260,7 @@ function renderTopBarAndDock() {
       });
     });
     nav.querySelector('#dock-new-btn').addEventListener('click', () => openQuickAddSheet(callbacks));
+    bindDockLensing(nav);
     dockMounted = true;
   }
 

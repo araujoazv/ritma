@@ -610,29 +610,117 @@ button, [role="button"] {
 .liquid-dock {
   pointer-events: auto;
   position: relative;
+  isolation: isolate;
+  overflow: visible;
   display: flex;
   align-items: center;
   gap: 0.15rem;
   padding: 0.35rem;
   border-radius: 9999px;
+  background: transparent;
+  box-shadow: var(--lg-shadow);
+}
+.liquid-dock-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
   background: var(--lg-surface);
-  backdrop-filter: blur(26px) saturate(210%);
-  -webkit-backdrop-filter: blur(26px) saturate(210%);
+  backdrop-filter: blur(22px) saturate(220%) contrast(1.04) brightness(1.05);
+  -webkit-backdrop-filter: blur(22px) saturate(220%) contrast(1.04) brightness(1.05);
   border: 1px solid var(--lg-border);
-  box-shadow: var(--lg-highlight), var(--lg-shadow);
+  box-shadow: var(--lg-highlight);
+}
+.liquid-dock-refract {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.72;
+}
+@supports (backdrop-filter: url(#liquid-dock-lens)) {
+  .liquid-dock-refract {
+    backdrop-filter: url(#liquid-dock-lens) blur(2px) saturate(140%);
+    -webkit-backdrop-filter: url(#liquid-dock-lens) blur(2px) saturate(140%);
+  }
+}
+.liquid-dock-caustic {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: var(--lens-active, 0);
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    110px 64px at var(--lens-x, 50%) var(--lens-y, 50%),
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(163, 230, 53, 0.11) 35%,
+    rgba(56, 189, 248, 0.08) 55%,
+    transparent 74%
+  );
+}
+.hl-light .liquid-dock-caustic {
+  background: radial-gradient(
+    110px 64px at var(--lens-x, 50%) var(--lens-y, 50%),
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(56, 189, 248, 0.14) 40%,
+    rgba(255, 140, 61, 0.10) 60%,
+    transparent 76%
+  );
 }
 .liquid-dock::before {
   content: "";
   position: absolute;
   inset: 1px 10% auto 10%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  z-index: 2;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
   pointer-events: none;
+}
+/* Fresnel prismatic glass bevel rim */
+.liquid-dock::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.25px;
+  z-index: 0;
+  pointer-events: none;
+  background: conic-gradient(
+    from 180deg at 50% 50%,
+    rgba(255, 255, 255, 0.52) 0deg,
+    rgba(114, 200, 240, 0.34) 75deg,
+    rgba(255, 255, 255, 0.10) 150deg,
+    rgba(255, 140, 61, 0.28) 225deg,
+    rgba(163, 230, 53, 0.24) 295deg,
+    rgba(255, 255, 255, 0.52) 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.78;
+}
+.hl-light .liquid-dock::after {
+  background: conic-gradient(
+    from 180deg at 50% 50%,
+    rgba(255, 255, 255, 0.96) 0deg,
+    rgba(56, 189, 248, 0.28) 80deg,
+    rgba(36, 37, 31, 0.12) 160deg,
+    rgba(255, 140, 61, 0.22) 240deg,
+    rgba(255, 255, 255, 0.96) 360deg
+  );
+  opacity: 0.9;
 }
 
 .liquid-tab {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -644,9 +732,12 @@ button, [role="button"] {
   border-radius: 9999px;
   font-size: 10.5px;
   font-weight: 600;
-  color: rgba(243, 245, 248, 0.74);
+  color: rgba(243, 245, 248, 0.76);
   background: transparent;
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+  transform: translate3d(0, var(--lens-lift, 0px), 0) scale(var(--lens-scale, 1));
+  transform-origin: center bottom;
+  will-change: transform;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
               background 0.22s ease,
               color 0.22s ease,
               box-shadow 0.22s ease;
@@ -673,7 +764,7 @@ button, [role="button"] {
   background: rgba(255, 255, 255, 0.06);
 }
 .liquid-tab:active {
-  transform: scale(0.94);
+  transform: translate3d(0, 0, 0) scale(0.93);
 }
 .liquid-tab.is-active {
   color: #F2EFEA;
@@ -681,7 +772,7 @@ button, [role="button"] {
 }
 
 .hl-light .liquid-tab {
-  color: rgba(36, 37, 31, 0.70);
+  color: rgba(36, 37, 31, 0.72);
 }
 .hl-light .liquid-tab:hover {
   color: #24251F;
@@ -696,13 +787,38 @@ button, [role="button"] {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 0;
+  z-index: 1;
   border-radius: 9999px;
   pointer-events: none;
+  overflow: hidden;
   opacity: 0;
-  will-change: transform, width, height;
+  will-change: transform, width, height, box-shadow;
   background: var(--lg-pill-bg);
-  box-shadow: var(--lg-pill-shadow);
+  backdrop-filter: blur(6px) brightness(1.12) saturate(140%);
+  -webkit-backdrop-filter: blur(6px) brightness(1.12) saturate(140%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.68),
+    inset 0 -2px 5px rgba(255, 255, 255, 0.16),
+    0 8px 22px rgba(0, 0, 0, 0.30);
+}
+.liquid-dock-pill::after {
+  content: "";
+  position: absolute;
+  inset: 2px 12% auto 12%;
+  height: 40%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.hl-light .liquid-dock-pill {
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -2px 5px rgba(255, 255, 255, 0.10),
+    0 8px 20px rgba(36, 37, 31, 0.26);
+}
+.hl-light .liquid-dock-pill::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 100%);
 }
 .liquid-dock-pill.is-ready {
   opacity: 1;
@@ -710,12 +826,23 @@ button, [role="button"] {
     transform 0.54s cubic-bezier(0.34, 1.56, 0.64, 1),
     width 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
     height 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.26s ease,
     opacity 0.2s ease;
+}
+.liquid-dock-pill.is-morphing {
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.85),
+    inset 0 -2px 8px rgba(163, 230, 53, 0.22),
+    0 10px 28px rgba(0, 0, 0, 0.36);
+}
+.liquid-dock-pill.is-morphing::after {
+  opacity: 1;
+  transform: scaleX(1.14) scaleY(1.12);
 }
 
 .liquid-dock-add {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -730,20 +857,22 @@ button, [role="button"] {
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.72),
     0 8px 20px -4px rgba(255, 122, 69, 0.55);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+  transform: translate3d(0, var(--lens-lift, 0px), 0) scale(var(--lens-scale, 1));
+  transform-origin: center bottom;
+  will-change: transform;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 0.2s ease,
               filter 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 .liquid-dock-add:hover {
-  transform: scale(1.07);
-  filter: brightness(1.05);
+  filter: brightness(1.06);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.8),
-    0 10px 24px -4px rgba(255, 122, 69, 0.7);
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    0 12px 26px -4px rgba(255, 122, 69, 0.72);
 }
 .liquid-dock-add:active {
-  transform: scale(0.93);
+  transform: translate3d(0, 0, 0) scale(0.93);
 }
 
 /* Monthly calendar day cell */
@@ -902,8 +1031,24 @@ body.hl-reduce-transparency header {
   background: var(--hl-surface) !important;
   border-color: var(--hl-border-strong) !important;
 }
+body.hl-reduce-transparency .liquid-dock {
+  border-radius: 9999px;
+}
+body.hl-reduce-transparency .liquid-dock-backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--hl-surface) !important;
+  border-color: var(--hl-border-strong) !important;
+}
+body.hl-reduce-transparency .liquid-dock-refract,
+body.hl-reduce-transparency .liquid-dock-caustic,
+body.hl-reduce-transparency .liquid-dock::after {
+  display: none !important;
+}
 body.hl-reduce-transparency .liquid-dock-pill,
 body.hl-reduce-transparency .liquid-segment-pill {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   background: var(--hl-pill-active-bg) !important;
 }
 body.hl-reduce-transparency .liquid-tab.is-active,
@@ -925,8 +1070,21 @@ body.hl-reduce-transparency .liquid-segment-btn.is-active {
     background: var(--hl-surface) !important;
     border-color: var(--hl-border-strong) !important;
   }
+  .liquid-dock-backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--hl-surface) !important;
+    border-color: var(--hl-border-strong) !important;
+  }
+  .liquid-dock-refract,
+  .liquid-dock-caustic,
+  .liquid-dock::after {
+    display: none !important;
+  }
   .liquid-dock-pill,
   .liquid-segment-pill {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     background: var(--hl-pill-active-bg) !important;
   }
   .liquid-tab.is-active,
@@ -985,6 +1143,14 @@ body.hl-reduce-transparency .liquid-segment-btn.is-active {
   }
   .liquid-wave-svg {
     animation: none !important;
+  }
+  .liquid-tab,
+  .liquid-dock-add {
+    --lens-scale: 1 !important;
+    --lens-lift: 0px !important;
+  }
+  .liquid-dock-caustic {
+    display: none !important;
   }
   .liquid-dock-pill.is-ready,
   .liquid-segment-pill.is-ready {

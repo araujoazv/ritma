@@ -17,6 +17,15 @@
 </head>
 <body class="p-0 m-0 antialiased">
   <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">
+    <defs>
+      <filter id="liquid-dock-lens" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.014 0.048" numOctaves="2" seed="5" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2.5" result="smoothNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="smoothNoise" scale="11" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
   <div id="wall-tooltip" role="tooltip" class="px-3 py-2 rounded-xl text-xs shadow-xl border" style="background:#11141a; color:#f3f5f8; border-color:rgba(255,255,255,0.14);"></div>
 
