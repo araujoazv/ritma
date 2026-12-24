@@ -1,12 +1,12 @@
 {
-  "name": "Ritma — Rastreador de Hábitos",
+  "name": "Ritma — Hábitos, Metas, Finanças e Memórias",
   "short_name": "Ritma",
-  "description": "Acompanhe seus hábitos diários, sequências, timer de foco e mural anual.",
+  "description": "Hábitos diários, metas e sonhos, orçamento 50/30/20, contas anuais ÷12, agenda mensal, diário e memórias com estética Liquid Glass.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0c0e12",
-  "theme_color": "#0c0e12",
+  "background_color": "#17171B",
+  "theme_color": "#17171B",
   "lang": "pt-BR",
   "icons": [
     {

@@ -2,61 +2,21 @@
   "entities": {
     "Habit": {
       "title": "Habit",
-      "description": "A user's recurring habit definition with schedule, tracking mode, and visual styling.",
+      "description": "A user's recurring habit definition with schedule, tracking mode, visual styling, and optional link to a goal/dream.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "description": "Firebase Auth UID of the user who owns this habit.",
-          "maxLength": 128
-        },
-        "name": {
-          "type": "string",
-          "description": "Display name of the habit.",
-          "maxLength": 60
-        },
-        "period": {
-          "type": "string",
-          "description": "Time-of-day grouping label.",
-          "enum": ["MANHÃ", "DIA", "NOITE", "TODO O DIA"]
-        },
-        "mode": {
-          "type": "string",
-          "description": "Tracking mode for the habit.",
-          "enum": ["binary", "timer", "counter"]
-        },
-        "target": {
-          "type": "number",
-          "description": "Daily numeric goal (1 for binary, minutes for timer, count for counter)."
-        },
-        "unit": {
-          "type": "string",
-          "description": "Optional unit label (e.g., min, copos).",
-          "maxLength": 24
-        },
-        "color": {
-          "type": "string",
-          "description": "Hex accent color for the habit tile.",
-          "pattern": "^#[0-9A-Fa-f]{6}$"
-        },
-        "icon": {
-          "type": "string",
-          "description": "Icon identifier key.",
-          "maxLength": 24
-        },
-        "days": {
-          "type": "array",
-          "description": "Scheduled days of week (0=Sunday .. 6=Saturday)."
-        },
-        "order": {
-          "type": "number",
-          "description": "Display sort order."
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Creation timestamp."
-        }
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of the owner.", "maxLength": 128 },
+        "name": { "type": "string", "description": "Display name of the habit.", "maxLength": 60 },
+        "period": { "type": "string", "enum": ["MANHÃ", "DIA", "NOITE", "TODO O DIA"] },
+        "mode": { "type": "string", "enum": ["binary", "timer", "counter"] },
+        "target": { "type": "number", "description": "Daily numeric goal." },
+        "unit": { "type": "string", "maxLength": 24 },
+        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "icon": { "type": "string", "maxLength": 24 },
+        "days": { "type": "array", "description": "Scheduled days of week (0..6)." },
+        "order": { "type": "number" },
+        "goalId": { "type": "string", "description": "Optional linked goal/dream document ID.", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "name", "period", "mode", "target", "color", "icon", "days", "order", "createdAt"]
     },
@@ -65,42 +25,164 @@
       "description": "A single day's recorded progress value for a specific habit.",
       "type": "object",
       "properties": {
-        "ownerId": {
-          "type": "string",
-          "description": "Firebase Auth UID of the user who owns this check-in.",
-          "maxLength": 128
-        },
-        "habitId": {
-          "type": "string",
-          "description": "Document ID of the associated habit.",
-          "maxLength": 100
-        },
-        "day": {
-          "type": "string",
-          "description": "Calendar date in YYYY-MM-DD format.",
-          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-        },
-        "value": {
-          "type": "number",
-          "description": "Recorded progress value for the day."
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Last update timestamp."
-        }
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "habitId": { "type": "string", "maxLength": 100 },
+        "day": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "value": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "habitId", "day", "value", "updatedAt"]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "A personal goal or dream with target amount/value, accumulated progress, deadline, and pinned vision-board state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 300 },
+        "category": { "type": "string", "enum": ["Viagem", "Reserva", "Casa", "Carreira", "Saúde", "Educação", "Experiência", "Outro"] },
+        "targetAmount": { "type": "number" },
+        "currentAmount": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 20 },
+        "deadline": { "type": "string", "description": "Optional YYYY-MM-DD deadline.", "maxLength": 10 },
+        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "icon": { "type": "string", "maxLength": 24 },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "targetAmount", "currentAmount", "unit", "color", "icon", "pinned", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "An income or expense transaction categorized under the 50/30/20 budget.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 80 },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "bucket": { "type": "string", "enum": ["income", "needs", "wants", "savings"] },
+        "category": { "type": "string", "maxLength": 40 },
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "notes": { "type": "string", "maxLength": 240 },
+        "goalId": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "amount", "type", "bucket", "category", "date", "createdAt"]
+    },
+    "AnnualBill": {
+      "title": "AnnualBill",
+      "description": "An annual recurring bill with automatic monthly provision (annualAmount / 12).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 80 },
+        "annualAmount": { "type": "number" },
+        "savedAmount": { "type": "number" },
+        "dueMonth": { "type": "number", "description": "Month number 1..12." },
+        "category": { "type": "string", "maxLength": 40 },
+        "paid": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "annualAmount", "savedAmount", "dueMonth", "category", "paid", "createdAt", "updatedAt"]
+    },
+    "PlannerItem": {
+      "title": "PlannerItem",
+      "description": "A calendar task or scheduled event for a specific day.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 100 },
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "time": { "type": "string", "maxLength": 5 },
+        "type": { "type": "string", "enum": ["task", "event"] },
+        "done": { "type": "boolean" },
+        "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "date", "type", "done", "color", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "A diary/journal entry with mood, title, reflective content, and tags.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "mood": { "type": "string", "enum": ["radiante", "grato", "focado", "calmo", "cansado", "ansioso"] },
+        "title": { "type": "string", "maxLength": 100 },
+        "content": { "type": "string", "maxLength": 4000 },
+        "tags": { "type": "array", "description": "Up to 8 short tags." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "mood", "title", "content", "tags", "createdAt", "updatedAt"]
+    },
+    "Memory": {
+      "title": "Memory",
+      "description": "One daily memory anchor with caption, mood, optional location, and compressed photo data URL.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "caption": { "type": "string", "maxLength": 240 },
+        "mood": { "type": "string", "enum": ["radiante", "grato", "focado", "calmo", "cansado", "ansioso"] },
+        "location": { "type": "string", "maxLength": 80 },
+        "photoDataUrl": { "type": "string", "description": "Compressed data:image/* URI or empty string.", "maxLength": 350000 },
+        "accentColor": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "caption", "mood", "accentColor", "createdAt", "updatedAt"]
+    },
+    "Reminder": {
+      "title": "Reminder",
+      "description": "A daily ritual reminder with time, label, category, and active state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 80 },
+        "time": { "type": "string", "pattern": "^[0-9]{2}:[0-9]{2}$" },
+        "category": { "type": "string", "enum": ["hábito", "finanças", "diário", "memória", "geral"] },
+        "active": { "type": "boolean" },
+        "days": { "type": "array", "description": "Days of week (0..6)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "time", "category", "active", "days", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User preferences, year plan motto/focus word, and baseline monthly income for 50/30/20 budgeting.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "theme": { "type": "string", "enum": ["dark", "light", "system"] },
+        "reduceTransparency": { "type": "boolean" },
+        "planYear": { "type": "number" },
+        "yearMotto": { "type": "string", "maxLength": 180 },
+        "yearWord": { "type": "string", "maxLength": 40 },
+        "monthlyIncomeBaseline": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "theme", "reduceTransparency", "planYear", "yearMotto", "yearWord", "monthlyIncomeBaseline", "updatedAt"]
     }
   },
   "firestore": {
-    "/habits/{habitId}": {
-      "schema": "Habit",
-      "description": "Top-level collection of user habits scoped by ownerId."
-    },
-    "/checkins/{checkinId}": {
-      "schema": "Checkin",
-      "description": "Top-level collection of daily habit check-ins scoped by ownerId."
-    }
+    "/habits/{habitId}": { "schema": "Habit", "description": "User habits scoped by ownerId." },
+    "/checkins/{checkinId}": { "schema": "Checkin", "description": "Daily habit check-ins scoped by ownerId." },
+    "/goals/{goalId}": { "schema": "Goal", "description": "Goals and dreams scoped by ownerId." },
+    "/transactions/{txId}": { "schema": "Transaction", "description": "Financial transactions scoped by ownerId." },
+    "/annualBills/{billId}": { "schema": "AnnualBill", "description": "Annual bills with ÷12 monthly reserve scoped by ownerId." },
+    "/plannerItems/{itemId}": { "schema": "PlannerItem", "description": "Monthly calendar tasks and events scoped by ownerId." },
+    "/journalEntries/{entryId}": { "schema": "JournalEntry", "description": "Mood diary entries scoped by ownerId." },
+    "/memories/{memoryId}": { "schema": "Memory", "description": "Daily memory anchors (ID: {uid}_{YYYY-MM-DD}) scoped by ownerId." },
+    "/reminders/{reminderId}": { "schema": "Reminder", "description": "Daily reminders scoped by ownerId." },
+    "/userSettings/{userId}": { "schema": "UserSettings", "description": "Per-user preferences and year plan keyed by auth UID." }
   }
 }

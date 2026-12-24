@@ -1,35 +1,124 @@
 rules_version = '2';
 
 // Assumed Data Model:
-// Collection habits (ID: {habitId}) -> fields:
+// Collection habits (ID: {uid}_{suffix}) -> fields:
 //   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
-//   name: string (required, size 1..60)
+//   name: string (required, trimmed size 1..60)
 //   period: string (required, enum: 'MANHÃ' | 'DIA' | 'NOITE' | 'TODO O DIA')
 //   mode: string (required, enum: 'binary' | 'timer' | 'counter')
-//   target: number (required, 1..1000)
+//   target: number (required, 1..1000; == 1 when mode == 'binary')
 //   unit: string (optional, size 0..24)
 //   color: string (required, hex ^#[0-9A-Fa-f]{6}$)
 //   icon: string (required, size 1..24)
-//   days: list (required, size 1..7, unique weekday numbers)
+//   days: list (required, size 1..7, unique integers in 0..6)
 //   order: number (required, 0..500)
-//   createdAt: timestamp (required, immutable)
+//   goalId: string (optional, '' or owned goal doc ID, size 0..100)
+//   createdAt: timestamp (required, immutable, == request.time on create)
 //
 // Collection checkins (ID: {uid}_{habitId}_{day}) -> fields:
 //   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
 //   habitId: string (required, immutable, size 1..100, references owned habit)
-//   day: string (required, immutable, YYYY-MM-DD)
+//   day: string (required, immutable, valid YYYY-MM-DD)
 //   value: number (required, 0..10000)
-//   updatedAt: timestamp (required)
+//   updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection goals (ID: {goalId}) -> fields:
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//   title: string (required, trimmed size 1..80)
+//   description: string (optional, size 0..300)
+//   category: string (required, enum: 'Viagem' | 'Reserva' | 'Casa' | 'Carreira' | 'Saúde' | 'Educação' | 'Experiência' | 'Outro')
+//   targetAmount: number (required, > 0, <= 100000000)
+//   currentAmount: number (required, >= 0, <= 100000000)
+//   unit: string (required, trimmed size 1..20)
+//   deadline: string (optional, '' or valid YYYY-MM-DD)
+//   color: string (required, hex ^#[0-9A-Fa-f]{6}$)
+//   icon: string (required, size 1..24)
+//   pinned: bool (required)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//   updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection transactions (ID: {txId}) -> fields:
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//   title: string (required, trimmed size 1..80)
+//   amount: number (required, > 0, <= 100000000)
+//   type: string (required, enum: 'income' | 'expense')
+//   bucket: string (required, enum: 'income' | 'needs' | 'wants' | 'savings'; consistent with type)
+//   category: string (required, trimmed size 1..40)
+//   date: string (required, valid YYYY-MM-DD)
+//   notes: string (optional, size 0..240)
+//   goalId: string (optional, '' or owned goal doc ID, size 0..100)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//
+// Collection annualBills (ID: {billId}) -> fields:
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//   title: string (required, trimmed size 1..80)
+//   annualAmount: number (required, > 0, <= 10000000)
+//   savedAmount: number (required, >= 0, <= 10000000)
+//   dueMonth: int (required, 1..12)
+//   category: string (required, trimmed size 1..40)
+//   paid: bool (required)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//   updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection plannerItems (ID: {itemId}) -> fields:
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//   title: string (required, trimmed size 1..100)
+//   date: string (required, valid YYYY-MM-DD)
+//   time: string (optional, '' or HH:MM)
+//   type: string (required, enum: 'task' | 'event')
+//   done: bool (required)
+//   color: string (required, hex ^#[0-9A-Fa-f]{6}$)
+//   notes: string (optional, size 0..300)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//   updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection journalEntries (ID: {entryId}) -> fields:
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//   date: string (required, valid YYYY-MM-DD)
+//   mood: string (required, enum: 'radiante' | 'grato' | 'focado' | 'calmo' | 'cansado' | 'ansioso')
+//   title: string (required, trimmed size 1..100)
+//   content: string (required, trimmed size 1..4000)
+//   tags: list (required, size 0..8, each string size 1..24)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//   updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection memories (ID: {uid}_{YYYY-MM-DD}) -> fields:
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//   date: string (required, immutable, valid YYYY-MM-DD)
+//   caption: string (required, trimmed size 1..240)
+//   mood: string (required, enum: 'radiante' | 'grato' | 'focado' | 'calmo' | 'cansado' | 'ansioso')
+//   location: string (optional, size 0..80)
+//   photoDataUrl: string (optional, '' or data:image/(jpeg|png|webp);base64,... size 24..350000)
+//   accentColor: string (required, hex ^#[0-9A-Fa-f]{6}$)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//   updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection reminders (ID: {reminderId}) -> fields:
+//   ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//   title: string (required, trimmed size 1..80)
+//   time: string (required, HH:MM)
+//   category: string (required, enum: 'hábito' | 'finanças' | 'diário' | 'memória' | 'geral')
+//   active: bool (required)
+//   days: list (required, size 1..7, unique integers in 0..6)
+//   createdAt: timestamp (required, immutable, == request.time on create)
+//   updatedAt: timestamp (required, == request.time on create/update)
+//
+// Collection userSettings (ID: {userId}) -> fields:
+//   ownerId: string (required, immutable, == request.auth.uid == userId, size 1..128)
+//   theme: string (required, enum: 'dark' | 'light' | 'system')
+//   reduceTransparency: bool (required)
+//   planYear: int (required, 2024..2035)
+//   yearMotto: string (required, size 0..180)
+//   yearWord: string (required, size 0..40)
+//   monthlyIncomeBaseline: number (required, >= 0, <= 100000000)
+//   updatedAt: timestamp (required, == request.time on create/update)
 //
 // Access Matrix:
-// Collection habits -> get/list: owner only (resource.data.ownerId == request.auth.uid);
-//   create: authenticated owner (request.resource.data.ownerId == request.auth.uid);
-//   update: owner only (mutable: name, period, mode, target, unit, color, icon, days, order; immutable: ownerId, createdAt);
-//   delete: owner only.
-// Collection checkins -> get/list: owner only (resource.data.ownerId == request.auth.uid);
-//   create: authenticated owner with owned habitId reference;
-//   update: owner only (mutable: value, updatedAt; immutable: ownerId, habitId, day);
-//   delete: owner only.
+// All collections are strictly private and owner-scoped:
+//   get, list, delete: authenticated owner only (resource.data.ownerId == request.auth.uid).
+//   userSettings get allows resource == null for isOwner(userId) so new-user onSnapshot succeeds; list is denied.
+//   create: authenticated owner + deterministic doc ID binding (habits, checkins, memories) + schema validator + request.time check + parent ownership check.
+//   update: authenticated owner + immutable field lock + schema validator + request.time check + goalId ownership check on relink.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -37,24 +126,76 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
     function areImmutableFieldsUnchanged(fields) {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
+    function isValidDateStr(v) {
+      return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function isValidTimeStr(v) {
+      return v is string && v.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function isValidHexColor(v) {
+      return v is string && v.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidMood(v) {
+      return v in ['radiante', 'grato', 'focado', 'calmo', 'cansado', 'ansioso'];
+    }
+
+    function isNonEmptyText(v, maxLen) {
+      return v is string && v.size() <= maxLen && v.trim().size() >= 1;
+    }
+
+    function isValidDocIdSegment(id) {
+      return id is string && id.matches('^[^/]{1,100}$') && !(id in ['.', '..']);
+    }
+
+    function isValidWeekdays(days) {
+      return days is list
+        && days.size() >= 1 && days.size() <= 7
+        && days.hasOnly([0, 1, 2, 3, 4, 5, 6])
+        && days.toSet().size() == days.size();
+    }
+
+    function isValidTag(t) {
+      return t is string && t.size() >= 1 && t.size() <= 24;
+    }
+
+    function isValidTags(tags) {
+      return tags is list && tags.size() <= 8
+        && (tags.size() < 1 || isValidTag(tags[0]))
+        && (tags.size() < 2 || isValidTag(tags[1]))
+        && (tags.size() < 3 || isValidTag(tags[2]))
+        && (tags.size() < 4 || isValidTag(tags[3]))
+        && (tags.size() < 5 || isValidTag(tags[4]))
+        && (tags.size() < 6 || isValidTag(tags[5]))
+        && (tags.size() < 7 || isValidTag(tags[6]))
+        && (tags.size() < 8 || isValidTag(tags[7]));
+    }
+
     function isValidHabit(data) {
       return data.keys().hasAll(['ownerId', 'name', 'period', 'mode', 'target', 'color', 'icon', 'days', 'order', 'createdAt'])
-        && data.keys().hasOnly(['ownerId', 'name', 'period', 'mode', 'target', 'unit', 'color', 'icon', 'days', 'order', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'period', 'mode', 'target', 'unit', 'color', 'icon', 'days', 'order', 'goalId', 'createdAt'])
         && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
-        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && isNonEmptyText(data.name, 60)
         && data.period in ['MANHÃ', 'DIA', 'NOITE', 'TODO O DIA']
         && data.mode in ['binary', 'timer', 'counter']
         && data.target is number && data.target >= 1 && data.target <= 1000
+        && (data.mode != 'binary' || data.target == 1)
         && (!('unit' in data) || (data.unit is string && data.unit.size() <= 24))
-        && data.color is string && data.color.matches('^#[0-9A-Fa-f]{6}$')
-        && data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 24
-        && data.days is list && data.days.size() >= 1 && data.days.size() <= 7
-        && data.days.toSet().size() == data.days.size()
+        && isValidHexColor(data.color)
+        && isNonEmptyText(data.icon, 24)
+        && isValidWeekdays(data.days)
         && data.order is number && data.order >= 0 && data.order <= 500
+        && (!('goalId' in data) || (data.goalId is string && data.goalId.size() <= 100))
         && data.createdAt is timestamp;
     }
 
@@ -62,26 +203,174 @@ service cloud.firestore {
       return data.keys().hasAll(['ownerId', 'habitId', 'day', 'value', 'updatedAt'])
         && data.keys().hasOnly(['ownerId', 'habitId', 'day', 'value', 'updatedAt'])
         && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
-        && data.habitId is string && data.habitId.size() >= 1 && data.habitId.size() <= 100
-        && data.day is string && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidDocIdSegment(data.habitId)
+        && isValidDateStr(data.day)
         && data.value is number && data.value >= 0 && data.value <= 10000
         && data.updatedAt is timestamp;
     }
 
+    function isValidGoal(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'category', 'targetAmount', 'currentAmount', 'unit', 'color', 'icon', 'pinned', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'description', 'category', 'targetAmount', 'currentAmount', 'unit', 'deadline', 'color', 'icon', 'pinned', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isNonEmptyText(data.title, 80)
+        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
+        && data.category in ['Viagem', 'Reserva', 'Casa', 'Carreira', 'Saúde', 'Educação', 'Experiência', 'Outro']
+        && data.targetAmount is number && data.targetAmount > 0 && data.targetAmount <= 100000000
+        && data.currentAmount is number && data.currentAmount >= 0 && data.currentAmount <= 100000000
+        && isNonEmptyText(data.unit, 20)
+        && (!('deadline' in data) || (data.deadline is string && (data.deadline.size() == 0 || isValidDateStr(data.deadline))))
+        && isValidHexColor(data.color)
+        && isNonEmptyText(data.icon, 24)
+        && data.pinned is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'amount', 'type', 'bucket', 'category', 'date', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'amount', 'type', 'bucket', 'category', 'date', 'notes', 'goalId', 'createdAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isNonEmptyText(data.title, 80)
+        && data.amount is number && data.amount > 0 && data.amount <= 100000000
+        && data.type in ['income', 'expense']
+        && data.bucket in ['income', 'needs', 'wants', 'savings']
+        && ((data.type == 'income' && data.bucket == 'income') || (data.type == 'expense' && data.bucket in ['needs', 'wants', 'savings']))
+        && isNonEmptyText(data.category, 40)
+        && isValidDateStr(data.date)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 240))
+        && (!('goalId' in data) || (data.goalId is string && data.goalId.size() <= 100))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAnnualBill(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'annualAmount', 'savedAmount', 'dueMonth', 'category', 'paid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'annualAmount', 'savedAmount', 'dueMonth', 'category', 'paid', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isNonEmptyText(data.title, 80)
+        && data.annualAmount is number && data.annualAmount > 0 && data.annualAmount <= 10000000
+        && data.savedAmount is number && data.savedAmount >= 0 && data.savedAmount <= 10000000
+        && data.dueMonth is int && data.dueMonth >= 1 && data.dueMonth <= 12
+        && isNonEmptyText(data.category, 40)
+        && data.paid is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlannerItem(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'date', 'type', 'done', 'color', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'date', 'time', 'type', 'done', 'color', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isNonEmptyText(data.title, 100)
+        && isValidDateStr(data.date)
+        && (!('time' in data) || (data.time is string && (data.time.size() == 0 || isValidTimeStr(data.time))))
+        && data.type in ['task', 'event']
+        && data.done is bool
+        && isValidHexColor(data.color)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data) {
+      return data.keys().hasAll(['ownerId', 'date', 'mood', 'title', 'content', 'tags', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'mood', 'title', 'content', 'tags', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isValidDateStr(data.date)
+        && isValidMood(data.mood)
+        && isNonEmptyText(data.title, 100)
+        && isNonEmptyText(data.content, 4000)
+        && isValidTags(data.tags)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhotoDataUrl(v) {
+      return v is string
+        && (v.size() == 0
+          || (v.size() >= 24 && v.size() <= 350000
+            && (v[0:23] == 'data:image/jpeg;base64,'
+              || v[0:22] == 'data:image/png;base64,'
+              || v[0:23] == 'data:image/webp;base64,')));
+    }
+
+    function isValidMemory(data) {
+      return data.keys().hasAll(['ownerId', 'date', 'caption', 'mood', 'accentColor', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'caption', 'mood', 'location', 'photoDataUrl', 'accentColor', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isValidDateStr(data.date)
+        && isNonEmptyText(data.caption, 240)
+        && isValidMood(data.mood)
+        && (!('location' in data) || (data.location is string && data.location.size() <= 80))
+        && (!('photoDataUrl' in data) || isValidPhotoDataUrl(data.photoDataUrl))
+        && isValidHexColor(data.accentColor)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReminder(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'time', 'category', 'active', 'days', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'time', 'category', 'active', 'days', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isNonEmptyText(data.title, 80)
+        && isValidTimeStr(data.time)
+        && data.category in ['hábito', 'finanças', 'diário', 'memória', 'geral']
+        && data.active is bool
+        && isValidWeekdays(data.days)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data) {
+      return data.keys().hasAll(['ownerId', 'theme', 'reduceTransparency', 'planYear', 'yearMotto', 'yearWord', 'monthlyIncomeBaseline', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'theme', 'reduceTransparency', 'planYear', 'yearMotto', 'yearWord', 'monthlyIncomeBaseline', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.theme in ['dark', 'light', 'system']
+        && data.reduceTransparency is bool
+        && data.planYear is int && data.planYear >= 2024 && data.planYear <= 2035
+        && data.yearMotto is string && data.yearMotto.size() <= 180
+        && data.yearWord is string && data.yearWord.size() <= 40
+        && data.monthlyIncomeBaseline is number && data.monthlyIncomeBaseline >= 0 && data.monthlyIncomeBaseline <= 100000000
+        && data.updatedAt is timestamp;
+    }
+
     function ownsReferencedHabit(habitId) {
-      return exists(/databases/$(database)/documents/habits/$(habitId))
+      return isValidDocIdSegment(habitId)
+        && exists(/databases/$(database)/documents/habits/$(habitId))
         && get(/databases/$(database)/documents/habits/$(habitId)).data.ownerId == request.auth.uid;
+    }
+
+    function ownsReferencedGoal(goalId) {
+      return isValidDocIdSegment(goalId)
+        && exists(/databases/$(database)/documents/goals/$(goalId))
+        && get(/databases/$(database)/documents/goals/$(goalId)).data.ownerId == request.auth.uid;
+    }
+
+    function hasValidOptionalGoalRefOnCreate(data) {
+      return !('goalId' in data) || data.goalId == '' || ownsReferencedGoal(data.goalId);
+    }
+
+    function hasValidOptionalGoalRefOnUpdate(data) {
+      return !('goalId' in data)
+        || data.goalId == ''
+        || data.goalId == resource.data.get('goalId', '')
+        || ownsReferencedGoal(data.goalId);
     }
 
     match /habits/{habitId} {
       allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
       allow create: if isAuthenticated()
         && request.resource.data.ownerId == request.auth.uid
-        && isValidHabit(request.resource.data);
+        && habitId.size() > request.auth.uid.size() + 1
+        && habitId[0:request.auth.uid.size() + 1] == request.auth.uid + '_'
+        && request.resource.data.createdAt == request.time
+        && isValidHabit(request.resource.data)
+        && hasValidOptionalGoalRefOnCreate(request.resource.data);
       allow update: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid
         && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
-        && isValidHabit(request.resource.data);
+        && isValidHabit(request.resource.data)
+        && hasValidOptionalGoalRefOnUpdate(request.resource.data);
       allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
     }
 
@@ -89,13 +378,137 @@ service cloud.firestore {
       allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
       allow create: if isAuthenticated()
         && request.resource.data.ownerId == request.auth.uid
+        && checkinId == request.auth.uid + '_' + request.resource.data.habitId + '_' + request.resource.data.day
+        && request.resource.data.updatedAt == request.time
         && isValidCheckin(request.resource.data)
         && ownsReferencedHabit(request.resource.data.habitId);
       allow update: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid
         && areImmutableFieldsUnchanged(['ownerId', 'habitId', 'day'])
+        && request.resource.data.updatedAt == request.time
         && isValidCheckin(request.resource.data);
       allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /goals/{goalId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidGoal(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidGoal(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /transactions/{txId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && isValidTransaction(request.resource.data)
+        && hasValidOptionalGoalRefOnCreate(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidTransaction(request.resource.data)
+        && hasValidOptionalGoalRefOnUpdate(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /annualBills/{billId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidAnnualBill(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidAnnualBill(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /plannerItems/{itemId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidPlannerItem(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidPlannerItem(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /journalEntries/{entryId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidJournalEntry(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidJournalEntry(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /memories/{memoryId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && memoryId == request.auth.uid + '_' + request.resource.data.date
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidMemory(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'date', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidMemory(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /reminders/{reminderId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidReminder(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && request.resource.data.updatedAt == request.time
+        && isValidReminder(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /userSettings/{userId} {
+      allow get: if isOwner(userId) && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && request.resource.data.updatedAt == request.time
+        && isValidUserSettings(request.resource.data);
+      allow update: if isOwner(userId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && request.resource.data.updatedAt == request.time
+        && isValidUserSettings(request.resource.data);
+      allow delete: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
     }
   }
 }
