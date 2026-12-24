@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ritma-shell-v12';
+const CACHE_NAME = 'ritma-shell-v13';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -7,6 +7,7 @@ const SHELL_ASSETS = [
   '/icon-512.png',
   '/src/utilities.css',
   '/src/styles.css',
+  '/src/ui/glassEffect.js',
   '/src/main.js'
 ];
 

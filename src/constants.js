@@ -125,3 +125,43 @@ export const TAB_SUB_TO_HASH = {
   'journey:memories':     '#memorias',
   'journey:insights':     '#insights'
 };
+
+export const DAILY_QUOTES = [
+  { text: 'Pequenos rituais diários constroem transformações silenciosas e duradouras.', author: 'Provérbio moderno' },
+  { text: 'Constância vence intensidade todas as vezes que o objetivo importa.', author: 'Ritma' },
+  { text: 'Você não precisa controlar o ano inteiro hoje; basta cuidar deste próximo passo.', author: 'Ritma' },
+  { text: 'A disciplina mais leve é aquela que respeita o seu ritmo e mantém a direção.', author: 'Ritma' },
+  { text: 'O que você repete com calma molda quem você se torna ao longo dos meses.', author: 'Ritma' },
+  { text: 'Clareza traz tranquilidade; escolha o essencial e faça bem feito hoje.', author: 'Ritma' },
+  { text: 'Um dia imperfeito ainda vale muito mais do que um dia abandonado.', author: 'Ritma' },
+  { text: 'Comece com o tempo e a energia que você tem agora, não com o cenário ideal.', author: 'Ritma' },
+  { text: 'Hábitos são votos diários na pessoa que você decidiu construir.', author: 'James Clear' },
+  { text: 'Não subestime o poder de dez minutos dedicados ao que faz bem para você.', author: 'Ritma' },
+  { text: 'A calma também é produtividade: ela protege seu foco do que não importa.', author: 'Ritma' },
+  { text: 'Progresso real costuma parecer comum no dia a dia e extraordinário em retrospectiva.', author: 'Ritma' },
+  { text: 'Atenção plena ao presente é a forma mais simples de viver um dia inteiro.', author: 'Ritma' },
+  { text: 'Cuidar da mente, do corpo e do bolso cria liberdade para sonhar maior.', author: 'Ritma' },
+  { text: 'Quando o caminho parecer longo, olhe para o próximo check-in, não para a montanha.', author: 'Ritma' },
+  { text: 'A motivação abre a porta, mas é o ritmo que mantém você em movimento.', author: 'Ritma' },
+  { text: 'Guardar espaço para o descanso faz parte de sustentar bons hábitos.', author: 'Ritma' },
+  { text: 'Toda grande meta financeira começa com uma escolha consciente hoje.', author: 'Ritma' },
+  { text: 'A gratidão transforma um dia comum em uma memória que vale guardar.', author: 'Ritma' },
+  { text: 'Feito com presença supera perfeito que nunca saiu do papel.', author: 'Ritma' },
+  { text: 'Você está construindo prova real de que pode confiar em si mesmo.', author: 'Ritma' },
+  { text: 'Simplicidade é manter apenas o que apoia sua paz e seus planos.', author: 'Ritma' },
+  { text: 'Cada hábito concluído hoje reduz o peso das decisões de amanhã.', author: 'Ritma' },
+  { text: 'Respire fundo antes de começar; a pressa raramente melhora a direção.', author: 'Ritma' },
+  { text: 'A consistência silenciosa sempre deixa marcas mais fortes do que promessas.', author: 'Ritma' },
+  { text: 'Se ontem não saiu como queria, hoje é uma página limpa esperando seu primeiro gesto.', author: 'Ritma' },
+  { text: 'Planejar o futuro é um ato de cuidado com a pessoa que você será amanhã.', author: 'Ritma' },
+  { text: 'Escrever seus pensamentos organiza a mente e devolve leveza ao dia.', author: 'Ritma' },
+  { text: 'Seu ambiente ajuda seu ritmo quando as boas escolhas ficam mais fáceis.', author: 'Ritma' },
+  { text: 'Celebre pequenos avanços: o cérebro repete aquilo que reconhece como bom.', author: 'Ritma' },
+  { text: 'Menos ruído, mais intenção. Esse é o segredo de um dia bem vivido.', author: 'Ritma' },
+  { text: 'A força de uma rotina está em sustentar você também nos dias nublados.', author: 'Ritma' },
+  { text: 'O tempo passa de qualquer jeito; que passe levando você na direção certa.', author: 'Ritma' },
+  { text: 'Aprender algo novo todos os dias mantém o horizonte sempre aberto.', author: 'Ritma' },
+  { text: 'Gentileza consigo mesmo não é indulgência — é combustível para continuar.', author: 'Ritma' },
+  { text: 'Honre o compromisso mais simples de hoje e deixe o efeito composto trabalhar.', author: 'Ritma' }
+];
+

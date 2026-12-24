@@ -1,4 +1,4 @@
-import { MONTHS_PT, MONTHS_CAP, MONTHS_SHORT, WEEKDAYS_LONG, MOODS, XP } from './constants.js';
+import { DAILY_QUOTES, MONTHS_PT, MONTHS_CAP, MONTHS_SHORT, WEEKDAYS_LONG, MOODS, XP } from './constants.js';
 
 export const NOW = new Date();
 export const YEAR = NOW.getFullYear();
@@ -409,3 +409,33 @@ export function csvCell(v) {
   const s = String(v ?? '').replace(/"/g, '""');
   return `"${s}"`;
 }
+
+export function getGreetingByHour(date = new Date()) {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return 'Bom dia';
+  if (hour >= 12 && hour < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
+export function getUserFirstName(user) {
+  const display = typeof user?.displayName === 'string' ? user.displayName.trim() : '';
+  if (display) return display.split(/\s+/)[0];
+  const email = typeof user?.email === 'string' ? user.email.trim() : '';
+  if (email.includes('@')) {
+    const local = email.split('@')[0];
+    const token = local.split(/[._-]+/).find(Boolean);
+    if (token) return token.charAt(0).toUpperCase() + token.slice(1);
+  }
+  return 'Visitante';
+}
+
+export function getDailyQuote(dateStr = null) {
+  const targetStr = dateStr || formatDateStr(new Date());
+  const dt = parseDate(targetStr);
+  const startOfYear = new Date(dt.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((dt - startOfYear) / 86400000);
+  const len = DAILY_QUOTES.length;
+  const idx = (((dayOfYear - 1 + dt.getFullYear() * 7) % len) + len) % len;
+  return DAILY_QUOTES[idx];
+}
+

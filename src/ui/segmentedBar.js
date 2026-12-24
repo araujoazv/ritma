@@ -17,7 +17,7 @@ export function renderSegmentedBar(id, items, activeId, ariaLabel = 'Subnavegaç
   }).join('');
 
   return `
-    <div id="${id}" class="liquid-segment" role="tablist" aria-label="${ariaLabel}">
+    <div id="${id}" class="liquid-segment" role="tablist" aria-label="${ariaLabel}" data-glass-container="true" data-glass-style="regular" data-glass-interactive="true">
       <span class="liquid-segment-pill" aria-hidden="true"></span>
       ${btns}
     </div>

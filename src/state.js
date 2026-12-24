@@ -40,6 +40,7 @@ export const state = {
   insightsFilter: 'all',
   insightsRange: '12w',
   editingHabitId: null,
+  lastAnimatedHabitId: null,
 
   // Auth banner
   showPopupFallback: window.self !== window.top,

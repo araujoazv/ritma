@@ -265,8 +265,8 @@ function renderPlanAndYearWallView(container, callbacks) {
           ${perfectCount} ${filteredHabit ? 'dias concluídos' : 'dias perfeitos'} · ${daysRemaining} dias restantes no ano
         </p>
       </div>
-      <button type="button" id="replay-year-btn" class="liquid-btn-lime self-start sm:self-auto">
-        ${iconSvg('play', 'w-4 h-4')}
+      <button type="button" id="replay-year-btn" class="liquid-btn-lime self-start sm:self-auto" data-glass-style="regular" data-glass-interactive="true">
+        ${iconSvg('playSolid', 'w-3.5 h-3.5 shrink-0')}
         <span>Reproduzir ano</span>
       </button>
     </div>
@@ -384,7 +384,7 @@ function renderPlanAndYearWallView(container, callbacks) {
     const perfCounter = container.querySelector('#year-perfect-counter');
     badge.classList.remove('hidden');
     for (const c of allCells) { c.style.backgroundColor = 'var(--hl-empty-cell)'; c.classList.remove('replay-cursor'); }
-    replayBtn.innerHTML = `${iconSvg('pause', 'w-4 h-4')}<span>Parar replay</span>`;
+    replayBtn.innerHTML = `${iconSvg('pause', 'w-3.5 h-3.5 shrink-0')}<span>Parar replay</span>`;
     let idx = 0, runningPerfect = 0;
     replayInterval = setInterval(() => {
       if (idx > 0 && allCells[idx - 1]) allCells[idx - 1].classList.remove('replay-cursor');
@@ -403,7 +403,7 @@ function renderPlanAndYearWallView(container, callbacks) {
       if (idx >= allCells.length) {
         if (allCells[allCells.length - 1]) allCells[allCells.length - 1].classList.remove('replay-cursor');
         stopYearReplay();
-        replayBtn.innerHTML = `${iconSvg('play', 'w-4 h-4')}<span>Reproduzir ano</span>`;
+        replayBtn.innerHTML = `${iconSvg('playSolid', 'w-3.5 h-3.5 shrink-0')}<span>Reproduzir ano</span>`;
         badge.textContent = 'Replay concluído!';
         launchConfetti(window.innerWidth / 2, window.innerHeight * 0.35, true, accent);
       }

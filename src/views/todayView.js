@@ -3,9 +3,9 @@ import { flameSvg, iconSvg } from '../icons.js';
 import { state, toneColor, triggerRender, navigateTo } from '../state.js';
 import {
   TODAY_STR, YEAR, addDays, dayStat, escapeHtml, formatBRL, formatLongDatePt,
-  formatMonthLabel, formatNumberPt, formatShortDatePt, getMonthGridDays,
-  getMoodMeta, getWeekNumber, got, habitStreak, hexToRgba, isDone, isDue,
-  memoryGradientBg, parseDate, perfectDayStats, scheduleLabel, shiftMonth
+  formatMonthLabel, formatNumberPt, formatShortDatePt, getDailyQuote, getGreetingByHour,
+  getMonthGridDays, getMoodMeta, getUserFirstName, getWeekNumber, got, habitStreak,
+  hexToRgba, isDone, isDue, memoryGradientBg, parseDate, perfectDayStats, scheduleLabel, shiftMonth
 } from '../utils.js';
 import { ensureSignedIn, mutateHabitValue, seedStarterPackForUser, toggleHabit, togglePlannerItemToCloud, deletePlannerItemFromCloud } from '../cloud.js';
 import { confirmAction, showToast } from '../ui/feedback.js';
@@ -126,19 +126,19 @@ function renderTodayDashboard(container, callbacks) {
     const streak = habitStreak(state.log, h, day);
     const pct = Math.min(100, Math.round((val / h.target) * 100));
     const isPartialLiquid = h.mode === 'counter' && val > 0 && !done;
+    const justToggled = state.lastAnimatedHabitId === h.id;
     const last7 = [];
     for (let i = 6; i >= 0; i--) last7.push(isDone(state.log, h, addDays(day, -i)));
 
-    const miniBars = last7.map((hit) => {
-      if (done) return `<span class="flex-1 h-1.5 rounded-full" style="background: ${hit ? 'rgba(23,23,27,0.72)' : 'rgba(23,23,27,0.18)'};"></span>`;
-      if (isPartialLiquid) return `<span class="flex-1 h-1.5 rounded-full" style="background: ${hit ? 'rgba(23,23,27,0.62)' : 'rgba(23,23,27,0.18)'};"></span>`;
-      return `<span class="flex-1 h-1.5 rounded-full" style="background: ${hit ? col : 'rgba(139,147,162,0.24)'};"></span>`;
-    }).join('');
+    const miniBars = last7.map((hit) => (
+      `<span class="flex-1 h-1.5 rounded-full" style="background: ${hit ? col : 'rgba(139,147,162,0.22)'};"></span>`
+    )).join('');
 
     const liquidHtml = isPartialLiquid ? `
-      <div class="liquid-container" style="height: ${Math.max(22, pct)}%; background: ${col};">
+      <div class="liquid-container" style="height: ${Math.max(20, pct)}%; background: linear-gradient(180deg, ${hexToRgba(col, 0.20)} 0%, ${hexToRgba(col, 0.09)} 100%);">
         <svg class="liquid-wave-svg" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0,20 C150,38 300,2 450,20 C600,38 750,2 900,20 C1050,38 1125,10 1200,20 L1200,40 L0,40 Z" fill="${col}"></path>
+          <path d="M0,20 C150,38 300,2 450,20 C600,38 750,2 900,20 C1050,38 1125,10 1200,20 L1200,40 L0,40 Z" fill="${hexToRgba(col, 0.20)}"></path>
+          <path d="M0,20 C150,38 300,2 450,20 C600,38 750,2 900,20 C1050,38 1125,10 1200,20" fill="none" stroke="${hexToRgba(col, 0.55)}" stroke-width="2"></path>
         </svg>
       </div>
     ` : '';
@@ -149,81 +149,74 @@ function renderTodayDashboard(container, callbacks) {
       bottomLeft = `<span class="text-xs font-medium opacity-70">Folga hoje</span>`;
     } else if (h.mode === 'binary') {
       bottomLeft = done
-        ? `<span class="text-xs font-bold" style="color: var(--hl-ink-on-fill);">Concluído</span>`
-        : `<span class="text-xs" style="color: var(--hl-text-muted);">Toque ao concluir</span>`;
+        ? `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold" style="background: ${hexToRgba(col, 0.16)}; color: var(--hl-text); border: 1px solid ${hexToRgba(col, 0.36)};"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background: ${col};"></span>Concluído</span>`
+        : `<span class="text-[11px] sm:text-xs" style="color: var(--hl-text-muted);">Toque ao concluir</span>`;
       bottomRight = done
-        ? `<span class="w-8 h-8 rounded-full flex items-center justify-center shadow-sm" style="background: #17171B; color: ${col};">${iconSvg('check', 'w-4 h-4')}</span>`
-        : `<span class="w-8 h-8 rounded-full flex items-center justify-center border opacity-55" style="border-color: var(--hl-border-strong);">${iconSvg('check', 'w-3.5 h-3.5')}</span>`;
+        ? `<span class="liquid-circle-badge w-8 h-8 is-done-badge" style="background: ${col}; color: #17171B; box-shadow: 0 4px 12px ${hexToRgba(col, 0.34)};">${iconSvg('check', 'w-3.5 h-3.5')}</span>`
+        : `<span class="liquid-circle-badge w-8 h-8">${iconSvg('check', 'w-3.5 h-3.5')}</span>`;
     } else if (h.mode === 'timer') {
       bottomLeft = `
-        <div class="flex items-baseline gap-1 tnum whitespace-nowrap shrink-0" style="color: ${done ? 'var(--hl-ink-on-fill)' : 'var(--hl-text)'};">
-          <span class="text-lg sm:text-xl font-extrabold leading-none">${val}</span>
-          <span class="text-[11px] sm:text-xs font-medium opacity-80">/ ${h.target} ${escapeHtml(h.unit || 'min')}</span>
+        <div class="flex items-baseline gap-0.5 tnum whitespace-nowrap min-w-0" style="color: var(--hl-text);">
+          <span class="text-base sm:text-xl font-extrabold leading-none">${val}</span>
+          <span class="text-[10px] sm:text-xs font-medium" style="color: var(--hl-text-muted);">/${h.target}${escapeHtml(h.unit || 'm')}</span>
         </div>`;
       bottomRight = `
         <div class="flex items-center gap-1 shrink-0">
-          <button type="button" data-open-timer="${h.id}" aria-label="Iniciar timer de foco para ${escapeHtml(h.name)}" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
-            style="${done ? 'background: rgba(23,23,27,0.16); color: #17171B;' : 'background: var(--hl-surface-2); color: var(--hl-text); border: 1px solid var(--hl-border-strong);'}"
-            title="Iniciar timer de foco">
-            ${iconSvg('play', 'w-3.5 h-3.5 ml-0.5')}
+          <button type="button" data-open-timer="${h.id}" aria-label="Iniciar timer de foco para ${escapeHtml(h.name)}" class="liquid-circle-btn w-7 h-7 sm:w-8 sm:h-8" data-glass-style="clear" data-glass-interactive="true" title="Iniciar timer de foco">
+            ${iconSvg('playSolid', 'w-3 h-3 ml-0.5')}
           </button>
-          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center"
-            style="${done ? `background: #17171B; color: ${col};` : 'border: 1px solid var(--hl-border-strong); color: var(--hl-text-muted);'}">
+          <span class="liquid-circle-badge w-7 h-7 sm:w-8 sm:h-8 ${done ? 'is-done-badge' : ''}"
+            style="${done ? `background: ${col}; color: #17171B; box-shadow: 0 4px 12px ${hexToRgba(col, 0.34)};` : ''}">
             ${iconSvg('check', 'w-3.5 h-3.5')}
           </span>
         </div>`;
     } else {
-      const inkOnCard = done || isPartialLiquid;
       bottomLeft = `
-        <div class="flex items-baseline gap-1 tnum" style="color: ${inkOnCard ? '#17171B' : 'var(--hl-text)'};">
-          <span class="text-xl font-extrabold leading-none">${val}</span>
-          <span class="text-xs font-semibold opacity-80">/ ${h.target} ${escapeHtml(h.unit)}</span>
+        <div class="flex items-baseline gap-0.5 tnum whitespace-nowrap min-w-0" style="color: var(--hl-text);">
+          <span class="text-base sm:text-xl font-extrabold leading-none">${val}</span>
+          <span class="text-[10px] sm:text-xs font-medium" style="color: var(--hl-text-muted);">/${h.target}<span class="hidden sm:inline"> ${escapeHtml(h.unit)}</span></span>
         </div>`;
       bottomRight = `
-        <div class="flex items-center gap-1.5">
-          <button type="button" data-step-habit="${h.id}" data-step="-1" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-base transition-transform hover:scale-105 active:scale-95"
-            style="${inkOnCard ? 'background: rgba(246,244,240,0.92); color: #17171B;' : 'background: var(--hl-surface-2); color: var(--hl-text); border: 1px solid var(--hl-border-strong);'}"
-            aria-label="Diminuir ${escapeHtml(h.name)}">−</button>
-          <button type="button" data-step-habit="${h.id}" data-step="1" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-base transition-transform hover:scale-105 active:scale-95"
-            style="${done ? `background: #17171B; color: ${col};` : (inkOnCard ? 'background: rgba(23,23,27,0.2); color: #17171B;' : `background: ${hexToRgba(col, 0.22)}; color: var(--hl-text);`)}"
-            aria-label="Aumentar ${escapeHtml(h.name)}">+</button>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-step-habit="${h.id}" data-step="-1" class="liquid-circle-btn w-7 h-7 sm:w-8 sm:h-8" data-glass-style="clear" data-glass-interactive="true"
+            aria-label="Diminuir ${escapeHtml(h.name)}">${iconSvg('minus', 'w-3.5 h-3.5')}</button>
+          <button type="button" data-step-habit="${h.id}" data-step="1" class="liquid-circle-btn w-7 h-7 sm:w-8 sm:h-8" data-glass-style="clear" data-glass-interactive="true"
+            style="${done ? `background: ${col}; color: #17171B; border-color: transparent;` : `background: ${hexToRgba(col, 0.22)}; color: var(--hl-text); border-color: ${hexToRgba(col, 0.42)};`}"
+            aria-label="Aumentar ${escapeHtml(h.name)}">${iconSvg('plus', 'w-3.5 h-3.5')}</button>
         </div>`;
     }
 
     const cardBgStyle = done
-      ? `background-color: ${col}; color: var(--hl-ink-on-fill); --tile-glow: ${hexToRgba(col, 0.42)};`
-      : `--tile-glow: ${hexToRgba(col, 0.22)};`;
-    const textIsDarkOnLiquid = isPartialLiquid && pct >= 55;
-    const mainTextStyle = done || textIsDarkOnLiquid ? 'color: #17171B;' : 'color: var(--hl-text);';
-    const subTextStyle = done || textIsDarkOnLiquid ? 'color: rgba(23,23,27,0.78);' : 'color: var(--hl-text-muted);';
+      ? `--tile-accent: ${col}; --tile-border-done: ${hexToRgba(col, 0.46)}; --tile-specular: ${hexToRgba(col, 0.28)}; --tile-glow: ${hexToRgba(col, 0.34)}; background: linear-gradient(155deg, ${hexToRgba(col, 0.15)} 0%, ${hexToRgba(col, 0.04)} 52%, var(--hl-surface) 100%);`
+      : `--tile-accent: ${col}; --tile-glow: ${hexToRgba(col, 0.18)};`;
 
     return `
       <div role="button" tabindex="${due ? '0' : '-1'}" aria-pressed="${done ? 'true' : 'false'}" aria-label="${escapeHtml(h.name)}, ${done ? 'concluído' : `${val} de ${h.target} ${h.unit || ''}`}, sequência ${streak}"
-        data-habit-tile="${h.id}" class="habit-tile ${done ? 'is-done' : ''} ${!due ? 'opacity-50' : ''} p-4 flex flex-col justify-between min-h-[196px] sm:min-h-[212px]" style="${cardBgStyle}">
-        ${!done && !isPartialLiquid ? `<div class="tile-glow-bottom" style="opacity: 0.16; background: radial-gradient(circle at 50% 115%, ${col}, transparent 72%);"></div>` : ''}
+        data-habit-tile="${h.id}" class="habit-tile ${done ? 'is-done' : ''} ${justToggled ? 'is-just-toggled' : ''} ${!due ? 'opacity-50' : ''} p-3.5 sm:p-4 flex flex-col justify-between min-h-[196px] sm:min-h-[212px]" style="${cardBgStyle}">
+        ${!done && !isPartialLiquid ? `<div class="tile-glow-bottom" style="opacity: 0.14; background: radial-gradient(circle at 50% 115%, ${col}, transparent 72%);"></div>` : ''}
         ${liquidHtml}
         <div class="relative z-10 flex items-start justify-between gap-2">
           <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-            style="${done ? `background: rgba(23,23,27,0.88); color: ${col};` : `background: ${hexToRgba(col, 0.18)}; color: ${col}; border: 1px solid ${hexToRgba(col, 0.28)};`}">
+            style="${done ? `background: ${col}; color: #17171B; box-shadow: 0 4px 14px ${hexToRgba(col, 0.34)};` : `background: ${hexToRgba(col, 0.14)}; color: ${col}; border: 1px solid ${hexToRgba(col, 0.28)};`}">
             ${iconSvg(h.icon, 'w-4 h-4')}
           </span>
           <div class="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold tnum"
-            style="${done ? 'background: rgba(23,23,27,0.16); color: #17171B;' : 'background: rgba(23,23,27,0.52); color: #F2EFEA;'}">
-            <span style="color: ${done ? '#17171B' : '#FB923C'};">${flameSvg('w-3 h-3')}</span>
+            style="background: var(--hl-surface-2); color: var(--hl-text); border: 1px solid var(--hl-border);">
+            <span style="color: #FB923C;">${flameSvg('w-3 h-3')}</span>
             <span>${streak}</span>
           </div>
         </div>
         <div class="relative z-10 mt-5 mb-3.5">
           <div class="flex items-center gap-1 mb-3" aria-hidden="true">${miniBars}</div>
           <div class="flex items-center justify-between gap-1 mb-1">
-            <span class="text-[10px] font-bold uppercase tracking-wider" style="${subTextStyle}">
+            <span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--hl-text-muted);">
               ${escapeHtml(h.period)} · ${scheduleLabel(h.days)}
             </span>
-            ${idx < 9 ? `<span class="text-[10px] font-mono opacity-55 hidden sm:inline" style="${subTextStyle}">#${idx + 1}</span>` : ''}
+            ${idx < 9 ? `<span class="text-[10px] font-mono opacity-55 hidden sm:inline" style="color: var(--hl-text-muted);">#${idx + 1}</span>` : ''}
           </div>
-          <h3 class="text-[15px] font-extrabold tracking-tight leading-snug" style="${mainTextStyle}">${escapeHtml(h.name)}</h3>
+          <h3 class="text-[15px] font-extrabold tracking-tight leading-snug" style="color: var(--hl-text);">${escapeHtml(h.name)}</h3>
         </div>
-        <div class="relative z-10 flex items-center justify-between gap-2 pt-1">
+        <div class="relative z-10 flex items-center justify-between gap-1.5 pt-1">
           ${bottomLeft}
           ${bottomRight}
         </div>
@@ -234,8 +227,8 @@ function renderTodayDashboard(container, callbacks) {
   const addTileHtml = state.habits.length > 0 ? `
     <button type="button" id="today-add-tile" class="rounded-[1.15rem] min-h-[196px] sm:min-h-[212px] p-4 flex flex-col items-center justify-center gap-2.5 border-2 border-dashed transition-all hover:scale-[1.01] group"
       style="border-color: var(--hl-border-strong); background-color: transparent; color: var(--hl-text-muted);">
-      <span class="w-11 h-11 rounded-full flex items-center justify-center transition-transform group-hover:scale-110"
-        style="background-color: var(--hl-surface); border: 1px solid var(--hl-border-strong); color: var(--hl-text);">
+      <span class="liquid-circle-badge w-11 h-11 transition-transform group-hover:scale-110"
+        style="background-color: var(--hl-surface); border-color: var(--hl-border-strong); color: var(--hl-text);">
         ${iconSvg('plus', 'w-5 h-5')}
       </span>
       <span class="text-xs font-semibold">Novo hábito</span>
@@ -261,9 +254,10 @@ function renderTodayDashboard(container, callbacks) {
     return `
       <button type="button" data-pill-toggle="${h.id}" aria-pressed="${done ? 'true' : 'false'}"
         class="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all hover:opacity-90"
-        style="${done ? `background-color: ${col}; color: #0f1115;` : `background-color: var(--hl-surface-2); color: var(--hl-text-muted); border: 1px solid var(--hl-border);`}">
-        <span class="w-1.5 h-1.5 rounded-full" aria-hidden="true" style="background: ${done ? '#0f1115' : col};"></span>
+        style="${done ? `background: ${hexToRgba(col, 0.16)}; color: var(--hl-text); border: 1px solid ${hexToRgba(col, 0.45)};` : `background-color: var(--hl-surface-2); color: var(--hl-text-muted); border: 1px solid var(--hl-border);`}">
+        <span class="w-1.5 h-1.5 rounded-full shrink-0" aria-hidden="true" style="background: ${col};"></span>
         <span class="truncate max-w-[120px]">${escapeHtml(h.name)}</span>
+        ${done ? `<span style="color: ${col};" class="inline-flex shrink-0">${iconSvg('check', 'w-3 h-3')}</span>` : ''}
       </button>
     `;
   }).join('');
@@ -272,6 +266,11 @@ function renderTodayDashboard(container, callbacks) {
   const nextMilestone = milestoneTargets.find((m) => pStats.perfectDays < m) || 365;
   const milestonePct = Math.min(100, Math.round((pStats.perfectDays / nextMilestone) * 100));
   const xpPct = Math.min(100, Math.round((pStats.xpInLevel / pStats.xpForNext) * 100));
+
+  // Greeting & Daily motivational quote
+  const greeting = getGreetingByHour();
+  const userName = getUserFirstName(state.user);
+  const dailyQuote = getDailyQuote();
 
   // Lume Ritual do Dia data
   const dayTasks = state.plannerItems.filter((it) => it.date === day);
@@ -285,25 +284,38 @@ function renderTodayDashboard(container, callbacks) {
   const topGoalPct = topGoal ? Math.min(100, Math.round((Number(topGoal.currentAmount || 0) / Math.max(1, Number(topGoal.targetAmount || 1))) * 100)) : 0;
 
   container.innerHTML = `
-    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-4">
       <div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-widest mb-1.5" style="color: var(--hl-text-muted);">
           <span>SEMANA ${weekNum}</span>
           <span>·</span>
-          <span>${day === TODAY_STR ? 'HOJE' : formatShortDatePt(day).toUpperCase()}</span>
+          <span>${formatLongDatePt(day).toUpperCase()}</span>
           ${day !== TODAY_STR ? `<button type="button" id="jump-today-btn" class="liquid-chip is-active !min-h-[26px] !px-2.5 !py-0.5 !text-[10px]">Voltar para hoje</button>` : ''}
         </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${formatLongDatePt(day)}</h1>
+        <h1 id="today-greeting" class="text-2xl sm:text-3xl font-extrabold tracking-tight">${escapeHtml(greeting)}, ${escapeHtml(userName)}.</h1>
         <p class="text-xs sm:text-sm mt-1.5" style="color: var(--hl-text-muted);">${subtitleHtml}</p>
       </div>
-      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 hl-scroll">
-        <button type="button" id="prev-day-btn" class="liquid-btn-icon !w-10 !h-10" aria-label="Dia anterior" title="Dia anterior (←)">
+      <div class="flex items-center gap-1.5 max-w-full">
+        <button type="button" id="prev-day-btn" class="liquid-btn-icon !w-9 !h-9 shrink-0" data-glass-style="regular" data-glass-interactive="true" aria-label="Dia anterior" title="Dia anterior (←)">
           ${iconSvg('chevronLeft', 'w-4 h-4')}
         </button>
-        <div class="flex items-center gap-1.5">${stripHtml}</div>
-        <button type="button" id="next-day-btn" class="liquid-btn-icon !w-10 !h-10 ${day >= TODAY_STR ? 'opacity-35 pointer-events-none' : ''}" aria-label="Próximo dia" title="Próximo dia (→)" ${day >= TODAY_STR ? 'disabled' : ''}>
+        <div id="day-strip-scroll" class="flex items-center gap-1.5 overflow-x-auto py-1 no-scrollbar min-w-0">${stripHtml}</div>
+        <button type="button" id="next-day-btn" class="liquid-btn-icon !w-9 !h-9 shrink-0 ${day >= TODAY_STR ? 'opacity-35 pointer-events-none' : ''}" data-glass-style="regular" data-glass-interactive="true" aria-label="Próximo dia" title="Próximo dia (→)" ${day >= TODAY_STR ? 'disabled' : ''}>
           ${iconSvg('chevronRight', 'w-4 h-4')}
         </button>
+      </div>
+    </div>
+
+    <div id="daily-quote-card" class="quote-glass-card rounded-2xl px-4 py-3 mb-5 flex items-start sm:items-center gap-3" data-glass-style="clear">
+      <span class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(163, 230, 53, 0.14); color: var(--hl-lime-text); border: 1px solid rgba(163, 230, 53, 0.28);">
+        ${iconSvg('sparkle', 'w-4 h-4')}
+      </span>
+      <div class="min-w-0 flex-1">
+        <div class="text-[10px] font-bold uppercase tracking-widest mb-0.5" style="color: var(--hl-lime-text);">Frase do dia</div>
+        <p class="text-xs sm:text-sm font-medium leading-snug" style="color: var(--hl-text);">
+          “${escapeHtml(dailyQuote.text)}”
+          <span class="text-[11px] font-normal ml-1 whitespace-nowrap" style="color: var(--hl-text-muted);">— ${escapeHtml(dailyQuote.author)}</span>
+        </p>
       </div>
     </div>
 
@@ -525,6 +537,16 @@ function renderTodayDashboard(container, callbacks) {
   `;
 
   // Bindings
+  const stripScroll = container.querySelector('#day-strip-scroll');
+  const selDayBtn = stripScroll?.querySelector('[aria-pressed="true"]');
+  if (stripScroll && selDayBtn && stripScroll.scrollWidth > stripScroll.clientWidth) {
+    requestAnimationFrame(() => {
+      const stripRect = stripScroll.getBoundingClientRect();
+      const selRect = selDayBtn.getBoundingClientRect();
+      stripScroll.scrollLeft += selRect.right - stripRect.right + 4;
+    });
+  }
+
   container.querySelectorAll('[data-pick-day]').forEach((btn) => {
     btn.addEventListener('click', () => { state.selectedDay = btn.dataset.pickDay; triggerRender(); });
   });
@@ -555,12 +577,22 @@ function renderTodayDashboard(container, callbacks) {
   const emptyCreateBtn = container.querySelector('#empty-create-btn');
   if (emptyCreateBtn) emptyCreateBtn.addEventListener('click', () => callbacks.openHabitModal(null));
 
+  const triggerHabitIconAnim = (hid) => {
+    state.lastAnimatedHabitId = hid;
+    clearTimeout(triggerHabitIconAnim._t);
+    triggerHabitIconAnim._t = setTimeout(() => {
+      if (state.lastAnimatedHabitId === hid) state.lastAnimatedHabitId = null;
+      document.querySelector(`[data-habit-tile="${hid}"]`)?.classList.remove('is-just-toggled');
+    }, 700);
+  };
+
   container.querySelectorAll('[data-habit-tile]').forEach((tile) => {
     const activate = (e) => {
       if (e.target.closest('button')) return;
       const hid = tile.dataset.habitTile;
       const h = state.habits.find((x) => x.id === hid);
       if (!h || !isDue(h, state.selectedDay)) return;
+      triggerHabitIconAnim(hid);
       if (h.mode === 'counter') {
         const cur = got(state.log, h, state.selectedDay);
         mutateHabitValue(hid, state.selectedDay, cur >= h.target ? 0 : cur + 1, e);
@@ -584,6 +616,7 @@ function renderTodayDashboard(container, callbacks) {
       const delta = Number(btn.dataset.step);
       const h = state.habits.find((x) => x.id === hid);
       if (!h) return;
+      triggerHabitIconAnim(hid);
       const cur = got(state.log, h, state.selectedDay);
       mutateHabitValue(hid, state.selectedDay, Math.min(h.target + 4, Math.max(0, cur + delta)), e);
     });
@@ -593,7 +626,10 @@ function renderTodayDashboard(container, callbacks) {
     btn.addEventListener('click', (e) => { e.stopPropagation(); callbacks.openTimerModal(btn.dataset.openTimer); });
   });
   container.querySelectorAll('[data-pill-toggle]').forEach((btn) => {
-    btn.addEventListener('click', (e) => toggleHabit(btn.dataset.pillToggle, state.selectedDay, e));
+    btn.addEventListener('click', (e) => {
+      triggerHabitIconAnim(btn.dataset.pillToggle);
+      toggleHabit(btn.dataset.pillToggle, state.selectedDay, e);
+    });
   });
   const addTile = container.querySelector('#today-add-tile');
   if (addTile) addTile.addEventListener('click', () => callbacks.openHabitModal(null));

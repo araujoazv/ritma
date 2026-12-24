@@ -7,8 +7,9 @@ import { flameSvg, iconSvg } from './icons.js';
 import {
   applyHashToState, navigateTo, registerRenderer, resolveEffectiveTheme, state, syncHashFromState
 } from './state.js';
-import { TODAY_STR, YEAR, addDays, dayStat, escapeHtml, got, isDue, isReducedMotion, perfectDayStats } from './utils.js';
+import { TODAY_STR, YEAR, addDays, dayStat, escapeHtml, getGreetingByHour, got, isDue, isReducedMotion, perfectDayStats } from './utils.js';
 import { confirmAction, dismissConfirmModalIfOpen, initConfetti, showToast, startReminderLoop } from './ui/feedback.js';
+import { bindGlassInteractions } from './ui/glassEffect.js';
 import { refreshAllSegmentPills } from './ui/segmentedBar.js';
 import { renderTodayTabView } from './views/todayView.js';
 import { renderGoalsTabView } from './views/goalsView.js';
@@ -107,72 +108,247 @@ function applyThemeAndPrefs() {
 // =========================================================================
 let dockMounted = false;
 let dockMorphTimer = null;
+let dockSuppressClick = false;
 
 function bindDockLensing(nav) {
-  const buttons = () => Array.from(nav.querySelectorAll('button.liquid-tab, #dock-new-btn'));
+  const allDockButtons = () => Array.from(nav.querySelectorAll('button.liquid-tab, #dock-new-btn'));
+  const tabButtons = () => Array.from(nav.querySelectorAll('button[data-tab]'));
+  const getPill = () => nav.querySelector('#liquid-dock-pill');
+
   let rafId = null;
   let lastPointer = null;
+
+  let activePointerId = null;
+  let startX = 0;
+  let startY = 0;
+  let lastX = 0;
+  let lastTime = 0;
+  let vx = 0;
+  let isScrubbing = false;
+  let hoveredTabBtn = null;
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  const applyProximity = (x, maxGain = 0.13, maxLift = 3.2) => {
+    const rect = nav.getBoundingClientRect();
+    const sigma2 = 2 * 64 * 64;
+    for (const btn of allDockButtons()) {
+      const bRect = btn.getBoundingClientRect();
+      const center = bRect.left + bRect.width / 2 - rect.left;
+      const dist = x - center;
+      const influence = Math.exp(-(dist * dist) / sigma2);
+      const gain = btn.id === 'dock-new-btn' ? maxGain * 0.72 : maxGain;
+      btn.style.setProperty('--lens-scale', (1 + influence * gain).toFixed(3));
+      btn.style.setProperty('--lens-lift', `${(-influence * maxLift).toFixed(2)}px`);
+    }
+  };
+
+  const clearScrubTargets = () => {
+    for (const btn of tabButtons()) btn.classList.remove('is-scrub-target');
+    hoveredTabBtn = null;
+  };
 
   const resetLens = () => {
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     lastPointer = null;
     nav.style.setProperty('--lens-active', '0');
-    for (const btn of buttons()) {
+    for (const btn of allDockButtons()) {
       btn.style.setProperty('--lens-scale', '1');
       btn.style.setProperty('--lens-lift', '0px');
     }
   };
 
-  const applyLens = () => {
+  const applyHoverLens = () => {
     rafId = null;
-    if (!lastPointer || isReducedMotion()) return;
+    if (!lastPointer || isReducedMotion() || isScrubbing) return;
     const rect = nav.getBoundingClientRect();
-    const x = Math.max(0, Math.min(rect.width, lastPointer.clientX - rect.left));
-    const y = Math.max(0, Math.min(rect.height, lastPointer.clientY - rect.top));
+    const x = clamp(lastPointer.clientX - rect.left, 0, rect.width);
+    const y = clamp(lastPointer.clientY - rect.top, 0, rect.height);
     nav.style.setProperty('--lens-x', `${x.toFixed(1)}px`);
     nav.style.setProperty('--lens-y', `${y.toFixed(1)}px`);
     nav.style.setProperty('--lens-active', '1');
+    applyProximity(x, 0.13, 3.2);
+  };
 
-    const sigma2 = 2 * 64 * 64;
-    for (const btn of buttons()) {
+  const findNearestTab = (localX) => {
+    const rect = nav.getBoundingClientRect();
+    let best = null;
+    let bestDist = Infinity;
+    for (const btn of tabButtons()) {
       const bRect = btn.getBoundingClientRect();
       const center = bRect.left + bRect.width / 2 - rect.left;
-      const dist = x - center;
-      const influence = Math.exp(-(dist * dist) / sigma2);
-      const gain = btn.id === 'dock-new-btn' ? 0.10 : 0.13;
-      btn.style.setProperty('--lens-scale', (1 + influence * gain).toFixed(3));
-      btn.style.setProperty('--lens-lift', `${(-influence * 3.2).toFixed(2)}px`);
+      const d = Math.abs(localX - center);
+      if (d < bestDist) {
+        bestDist = d;
+        best = btn;
+      }
+    }
+    return best;
+  };
+
+  const updateScrubPosition = (clientX, clientY) => {
+    const pill = getPill();
+    const rect = nav.getBoundingClientRect();
+    if (!pill || !rect.width) return;
+
+    const pad = 16;
+    const localX = clamp(clientX - rect.left, pad, rect.width - pad);
+    const localY = clamp(clientY - rect.top, 0, rect.height);
+
+    const nearest = findNearestTab(localX);
+    if (!nearest) return;
+
+    if (nearest !== hoveredTabBtn) {
+      if (hoveredTabBtn) hoveredTabBtn.classList.remove('is-scrub-target');
+      nearest.classList.add('is-scrub-target');
+      hoveredTabBtn = nearest;
+    }
+
+    const lensW = nearest.offsetWidth + 10;
+    const lensH = nearest.offsetHeight + 6;
+    const pillLeft = clamp(localX - lensW / 2, 4, rect.width - lensW - 4);
+    const pillTop = nearest.offsetTop - 3;
+
+    const reduced = isReducedMotion();
+    const sx = reduced ? 1 : 1 + Math.min(0.11, Math.abs(vx) * 0.018);
+    const sy = reduced ? 1 : 1 - Math.min(0.05, Math.abs(vx) * 0.008);
+
+    pill.style.width = `${lensW}px`;
+    pill.style.height = `${lensH}px`;
+    pill.style.transform = `translate3d(${pillLeft.toFixed(1)}px, ${pillTop.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+
+    if (!reduced) {
+      nav.style.setProperty('--lens-x', `${localX.toFixed(1)}px`);
+      nav.style.setProperty('--lens-y', `${localY.toFixed(1)}px`);
+      nav.style.setProperty('--lens-active', '1');
+      applyProximity(localX, 0.18, 4.5);
     }
   };
 
-  const scheduleLens = (e) => {
-    if (isReducedMotion()) return;
-    lastPointer = { clientX: e.clientX, clientY: e.clientY };
-    if (!rafId) rafId = requestAnimationFrame(applyLens);
+  const finishScrub = (commit) => {
+    const wasScrubbing = isScrubbing;
+    const targetTab = hoveredTabBtn?.dataset?.tab || null;
+    const pid = activePointerId;
+
+    if (pid !== null) {
+      try {
+        if (nav.hasPointerCapture && nav.hasPointerCapture(pid)) {
+          nav.releasePointerCapture(pid);
+        }
+      } catch {
+        // ignore release error
+      }
+    }
+
+    activePointerId = null;
+    isScrubbing = false;
+    vx = 0;
+
+    if (wasScrubbing) {
+      const pill = getPill();
+      nav.classList.remove('is-scrubbing');
+      if (pill) pill.classList.remove('is-scrubbing');
+      clearScrubTargets();
+      resetLens();
+
+      if (commit && targetTab && targetTab !== state.tab) {
+        stopYearReplay();
+        navigateTo(targetTab);
+      } else {
+        updateDockPill(true);
+      }
+      setTimeout(() => { dockSuppressClick = false; }, 60);
+    } else {
+      resetLens();
+    }
   };
 
-  nav.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
-    scheduleLens(e);
-  });
   nav.addEventListener('pointerdown', (e) => {
-    if (isReducedMotion() || e.pointerType !== 'touch') return;
-    const rect = nav.getBoundingClientRect();
-    nav.style.setProperty('--lens-x', `${Math.max(0, Math.min(rect.width, e.clientX - rect.left)).toFixed(1)}px`);
-    nav.style.setProperty('--lens-y', `${Math.max(0, Math.min(rect.height, e.clientY - rect.top)).toFixed(1)}px`);
-    nav.style.setProperty('--lens-active', '1');
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (e.target.closest('#dock-new-btn')) return;
+    const originTab = e.target.closest('button[data-tab]');
+    if (!originTab) return;
+
+    activePointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    lastX = e.clientX;
+    lastTime = performance.now();
+    vx = 0;
+    isScrubbing = false;
+    hoveredTabBtn = originTab;
+
+    if (!isReducedMotion() && e.pointerType === 'touch') {
+      const rect = nav.getBoundingClientRect();
+      nav.style.setProperty('--lens-x', `${clamp(e.clientX - rect.left, 0, rect.width).toFixed(1)}px`);
+      nav.style.setProperty('--lens-y', `${clamp(e.clientY - rect.top, 0, rect.height).toFixed(1)}px`);
+      nav.style.setProperty('--lens-active', '1');
+    }
   });
+
+  nav.addEventListener('pointermove', (e) => {
+    if (activePointerId !== null && e.pointerId === activePointerId) {
+      const now = performance.now();
+      const dt = Math.max(8, now - lastTime);
+      const dx = e.clientX - lastX;
+      vx = vx * 0.65 + (dx / dt) * 16 * 0.35;
+      lastX = e.clientX;
+      lastTime = now;
+
+      if (!isScrubbing && Math.hypot(e.clientX - startX, e.clientY - startY) >= 4) {
+        isScrubbing = true;
+        dockSuppressClick = true;
+        const pill = getPill();
+        if (dockMorphTimer) { clearTimeout(dockMorphTimer); dockMorphTimer = null; }
+        nav.classList.add('is-scrubbing');
+        if (pill) {
+          pill.classList.remove('is-morphing');
+          pill.classList.add('is-ready', 'is-scrubbing');
+        }
+        try {
+          nav.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore capture error
+        }
+      }
+
+      if (isScrubbing) {
+        e.preventDefault();
+        updateScrubPosition(e.clientX, e.clientY);
+      }
+      return;
+    }
+
+    if (e.pointerType === 'touch' || isReducedMotion()) return;
+    lastPointer = { clientX: e.clientX, clientY: e.clientY };
+    if (!rafId) rafId = requestAnimationFrame(applyHoverLens);
+  });
+
   nav.addEventListener('pointerup', (e) => {
-    if (e.pointerType === 'touch') resetLens();
+    if (activePointerId !== null && e.pointerId === activePointerId) {
+      finishScrub(true);
+    } else if (e.pointerType === 'touch') {
+      resetLens();
+    }
   });
-  nav.addEventListener('pointerleave', resetLens);
-  nav.addEventListener('pointercancel', resetLens);
+
+  nav.addEventListener('pointercancel', (e) => {
+    if (activePointerId !== null && e.pointerId === activePointerId) {
+      finishScrub(false);
+    } else {
+      resetLens();
+    }
+  });
+
+  nav.addEventListener('pointerleave', () => {
+    if (!isScrubbing) resetLens();
+  });
 }
 
 function updateDockPill(animate = true) {
   const nav = document.getElementById('main-tabs');
   const pill = document.getElementById('liquid-dock-pill');
-  if (!nav || !pill) return;
+  if (!nav || !pill || nav.classList.contains('is-scrubbing')) return;
   const activeBtn = nav.querySelector(`button[data-tab="${state.tab}"]`);
   if (!activeBtn) return;
 
@@ -253,7 +429,11 @@ function renderTopBarAndDock() {
       [renderTabBtn(tabs[0]), renderTabBtn(tabs[1]), centerAddBtn, renderTabBtn(tabs[2]), renderTabBtn(tabs[3])].join('');
 
     nav.querySelectorAll('button[data-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        if (dockSuppressClick) {
+          e.preventDefault();
+          return;
+        }
         if (state.tab === btn.dataset.tab) return;
         stopYearReplay();
         navigateTo(btn.dataset.tab);
@@ -462,6 +642,23 @@ document.addEventListener('keydown', (e) => {
       } else toggleHabit(h.id, state.selectedDay);
     }
   }
+});
+
+bindGlassInteractions();
+
+let lastGreetingText = getGreetingByHour();
+const checkGreetingRefresh = () => {
+  const next = getGreetingByHour();
+  if (next !== lastGreetingText) {
+    lastGreetingText = next;
+    if (state.tab === 'today' && state.subTab.today === 'today') {
+      renderAll();
+    }
+  }
+};
+setInterval(checkGreetingRefresh, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkGreetingRefresh();
 });
 
 renderAll();
