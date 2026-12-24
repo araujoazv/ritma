@@ -3,618 +3,60 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Ritma — Rastreador de Hábitos</title>
-  <meta name="description" content="Acompanhe seus hábitos diários, sequências, timer de foco, mural anual e insights sincronizados em qualquer dispositivo." />
-  <meta name="theme-color" content="#0c0e12" />
+  <title>Ritma — Hábitos, Metas, Finanças e Memórias</title>
+  <meta name="description" content="Unifique seus hábitos, metas e sonhos, orçamento 50/30/20, contas anuais ÷12, agenda mensal, diário e memórias com estética Liquid Glass." />
+  <meta name="theme-color" content="#17171B" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Ritma" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body,
-    .hl-shell {
-      --hl-bg: #17171B;
-      --hl-surface: #292930;
-      --hl-surface-2: #32323B;
-      --hl-surface-hover: #3B3B45;
-      --hl-border: rgba(242, 239, 234, 0.08);
-      --hl-border-strong: rgba(242, 239, 234, 0.16);
-      --hl-text: #F2EFEA;
-      --hl-text-muted: #BCBCC6;
-      --hl-text-dim: #9A9AA6;
-      --hl-pill-bg: #222229;
-      --hl-pill-active-bg: #F2EFEA;
-      --hl-pill-active-text: #17171B;
-      --hl-ink-on-fill: #17171B;
-      --hl-empty-cell: #34343E;
-      --hl-accent: #D98152;
-      --hl-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
-      background-color: var(--hl-bg);
-      color: var(--hl-text);
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-    }
-
-    .hl-shell {
-      min-height: 100dvh;
-      transition: background-color 0.25s ease, color 0.25s ease;
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    body.hl-light,
-    .hl-shell.hl-light {
-      --hl-bg: #F6F4F0;
-      --hl-surface: #FFFFFF;
-      --hl-surface-2: #EFECE6;
-      --hl-surface-hover: #E7E3DB;
-      --hl-border: rgba(40, 41, 34, 0.09);
-      --hl-border-strong: rgba(40, 41, 34, 0.17);
-      --hl-text: #282922;
-      --hl-text-muted: #5C5D55;
-      --hl-text-dim: #73746B;
-      --hl-pill-bg: #EAE6DE;
-      --hl-pill-active-bg: #282922;
-      --hl-pill-active-text: #F6F4F0;
-      --hl-ink-on-fill: #17171B;
-      --hl-empty-cell: #E8E4DC;
-      --hl-accent: #FF8C3D;
-      --hl-shadow: 0 14px 36px rgba(40, 41, 34, 0.08);
-    }
-
-    .hl-card {
-      background-color: var(--hl-surface);
-      border: 1px solid var(--hl-border);
-      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-    }
-
-    .hl-light .hl-card {
-      box-shadow: 0 2px 10px rgba(40, 41, 34, 0.045);
-    }
-
-    .hl-card-subtle {
-      background-color: var(--hl-surface-2);
-      border: 1px solid var(--hl-border);
-    }
-
-    .habit-tile {
-      position: relative;
-      overflow: hidden;
-      border-radius: 1.15rem;
-      border: 1px solid var(--hl-border);
-      background-color: var(--hl-surface);
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.25s ease,
-                  background-color 0.35s ease,
-                  box-shadow 0.25s ease;
-      cursor: pointer;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .habit-tile:hover {
-      transform: translateY(-2px);
-      border-color: var(--hl-border-strong);
-    }
-
-    .habit-tile:active {
-      transform: scale(0.985);
-    }
-
-    .habit-tile.is-done {
-      border-color: transparent;
-      box-shadow: 0 12px 30px -12px var(--tile-glow, rgba(0, 0, 0, 0.4));
-    }
-
-    .tile-glow-bottom {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0.22;
-      transition: opacity 0.3s ease;
-    }
-
-    .habit-tile:hover .tile-glow-bottom {
-      opacity: 0.32;
-    }
-
-    .liquid-container {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      pointer-events: none;
-      transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 1;
-    }
-
-    .liquid-wave-svg {
-      position: absolute;
-      left: 0;
-      top: -15px;
-      width: 200%;
-      height: 18px;
-      animation: hl-wave-drift 5.5s linear infinite;
-    }
-
-    @keyframes hl-wave-drift {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-
-    @keyframes hl-toast-in {
-      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
-      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-    }
-
-    .toast-in {
-      animation: hl-toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .tnum {
-      font-variant-numeric: tabular-nums;
-    }
-
-    .hl-scroll::-webkit-scrollbar {
-      height: 6px;
-      width: 6px;
-    }
-    .hl-scroll::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .hl-scroll::-webkit-scrollbar-thumb {
-      background: rgba(139, 147, 162, 0.28);
-      border-radius: 999px;
-    }
-
-    .year-cell {
-      transition: background-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
-    }
-    .year-cell:hover {
-      transform: scale(1.28);
-      z-index: 5;
-    }
-    .year-cell.replay-cursor {
-      transform: scale(1.45);
-      box-shadow: 0 0 0 2px #ffffff, 0 0 12px #a3e635;
-      z-index: 10;
-    }
-
-    #confetti-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 60;
-    }
-
-    .kbd-cap {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 1.45rem;
-      height: 1.4rem;
-      padding: 0 0.35rem;
-      border-radius: 0.35rem;
-      font-size: 11px;
-      font-weight: 600;
-      background-color: var(--hl-surface-2);
-      border: 1px solid var(--hl-border-strong);
-      color: var(--hl-text);
-    }
-
-    #wall-tooltip {
-      position: fixed;
-      pointer-events: none;
-      z-index: 55;
-      opacity: 0;
-      transform: translate(-50%, -100%);
-      transition: opacity 0.12s ease;
-    }
-
-    /* Floating Liquid Glass Bottom Dock */
-    .liquid-dock-wrap {
-      position: fixed;
-      left: 50%;
-      bottom: max(1rem, calc(env(safe-area-inset-bottom, 0px) + 0.65rem));
-      transform: translateX(-50%);
-      z-index: 40;
-      max-width: calc(100vw - 1.5rem);
-      pointer-events: none;
-    }
-
-    .liquid-dock {
-      pointer-events: auto;
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 0.25rem;
-      padding: 0.375rem;
-      border-radius: 9999px;
-      background: linear-gradient(
-        180deg,
-        rgba(38, 44, 58, 0.56) 0%,
-        rgba(18, 22, 30, 0.68) 100%
-      );
-      backdrop-filter: blur(26px) saturate(210%);
-      -webkit-backdrop-filter: blur(26px) saturate(210%);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-        0 20px 50px rgba(0, 0, 0, 0.52),
-        0 4px 14px rgba(0, 0, 0, 0.32);
-    }
-
-    .liquid-dock::before {
-      content: "";
-      position: absolute;
-      inset: 1px 10% auto 10%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-      pointer-events: none;
-    }
-
-    .hl-light .liquid-dock {
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.78) 0%,
-        rgba(241, 245, 251, 0.68) 100%
-      );
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, 0.95),
-        inset 0 -1px 0 rgba(15, 23, 42, 0.06),
-        0 16px 40px rgba(15, 23, 42, 0.16),
-        0 2px 8px rgba(15, 23, 42, 0.08);
-    }
-
-    .liquid-tab {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.18rem;
-      min-width: 3.65rem;
-      padding: 0.42rem 0.5rem;
-      border-radius: 9999px;
-      font-size: 10.5px;
-      font-weight: 600;
-      color: rgba(243, 245, 248, 0.72);
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-                  background 0.22s ease,
-                  color 0.22s ease,
-                  box-shadow 0.22s ease;
-      -webkit-tap-highlight-color: transparent;
-      white-space: nowrap;
-    }
-
-    @media (min-width: 640px) {
-      .liquid-tab {
-        flex-direction: row;
-        gap: 0.45rem;
-        min-width: auto;
-        padding: 0.55rem 1.05rem;
-        font-size: 12.5px;
-      }
-    }
-
-    .liquid-tab {
-      position: relative;
-      z-index: 1;
-    }
-
-    .liquid-tab:hover {
-      color: #F2EFEA;
-      background: rgba(255, 255, 255, 0.06);
-    }
-
-    .liquid-tab:active {
-      transform: scale(0.94);
-    }
-
-    .liquid-tab.is-active {
-      color: #F2EFEA;
-      background: transparent;
-    }
-
-    .hl-light .liquid-tab {
-      color: rgba(40, 41, 34, 0.65);
-    }
-
-    .hl-light .liquid-tab:hover {
-      color: #282922;
-      background: rgba(40, 41, 34, 0.06);
-    }
-
-    .hl-light .liquid-tab.is-active {
-      color: #F6F4F0;
-      background: transparent;
-    }
-
-    .liquid-dock-pill {
-      position: absolute;
-      top: 0;
-      left: 0;
-      z-index: 0;
-      border-radius: 9999px;
-      pointer-events: none;
-      opacity: 0;
-      will-change: transform, width, height;
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.28) 0%,
-        rgba(255, 255, 255, 0.13) 100%
-      );
-      box-shadow:
-        inset 0 1px 0.5px rgba(255, 255, 255, 0.55),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-        0 6px 18px rgba(0, 0, 0, 0.28);
-    }
-
-    .liquid-dock-pill.is-ready {
-      opacity: 1;
-      transition:
-        transform 0.54s cubic-bezier(0.34, 1.56, 0.64, 1),
-        width 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
-        height 0.42s cubic-bezier(0.34, 1.56, 0.64, 1),
-        opacity 0.2s ease;
-    }
-
-    .hl-light .liquid-dock-pill {
-      background: linear-gradient(
-        180deg,
-        rgba(40, 41, 34, 0.92) 0%,
-        rgba(40, 41, 34, 0.80) 100%
-      );
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.28),
-        0 6px 18px rgba(40, 41, 34, 0.22);
-    }
-
-    .liquid-dock-add {
-      position: relative;
-      z-index: 2;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 2.75rem;
-      height: 2.75rem;
-      margin: 0 0.18rem;
-      border-radius: 9999px;
-      flex-shrink: 0;
-      background: linear-gradient(135deg, #facc48 0%, #ff7a45 55%, #a3e635 100%);
-      color: #0f1115;
-      box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, 0.65),
-        0 8px 20px -4px rgba(255, 122, 69, 0.55);
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.2s ease,
-                  filter 0.2s ease;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    .liquid-dock-add:hover {
-      transform: scale(1.07);
-      filter: brightness(1.05);
-      box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, 0.75),
-        0 10px 24px -4px rgba(255, 122, 69, 0.7);
-    }
-
-    .liquid-dock-add:active {
-      transform: scale(0.93);
-    }
-
-    /* Lucide Animated-inspired SVG micro-interactions */
-    .la-icon,
-    .la-flame {
-      overflow: visible;
-    }
-
-    @keyframes la-bar-wave {
-      0%, 100% { transform: scaleY(1); }
-      45% { transform: scaleY(0.55); }
-      75% { transform: scaleY(1.14); }
-    }
-    @keyframes la-stroke-draw {
-      0% { stroke-dashoffset: 24; opacity: 0.4; }
-      100% { stroke-dashoffset: 0; opacity: 1; }
-    }
-    @keyframes la-chart-grow {
-      0% { transform: scaleY(0.35); }
-      65% { transform: scaleY(1.12); }
-      100% { transform: scaleY(1); }
-    }
-    @keyframes la-grid-pop {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(0.76); }
-    }
-    @keyframes la-wiggle {
-      0%, 100% { transform: rotate(0deg); }
-      25% { transform: rotate(-11deg); }
-      65% { transform: rotate(9deg); }
-    }
-    @keyframes la-bounce-y {
-      0%, 100% { transform: translateY(0); }
-      45% { transform: translateY(-2.5px); }
-    }
-    @keyframes la-steam-rise {
-      0% { transform: translateY(1px); opacity: 0.35; }
-      60% { transform: translateY(-2px); opacity: 1; }
-      100% { transform: translateY(0); opacity: 0.9; }
-    }
-    @keyframes la-pulse-draw {
-      0% { stroke-dashoffset: 48; }
-      100% { stroke-dashoffset: 0; }
-    }
-    @keyframes la-flame-flicker {
-      0%, 100% { transform: scale(1) rotate(0deg); }
-      35% { transform: scale(1.12) rotate(-5deg); }
-      70% { transform: scale(1.06) rotate(4deg); }
-    }
-
-    /* Brand rhythm bars */
-    #brand-btn line {
-      transform-box: fill-box;
-      transform-origin: bottom center;
-    }
-    #brand-btn:hover line:nth-child(1) { animation: la-bar-wave 0.48s ease 0ms; }
-    #brand-btn:hover line:nth-child(2) { animation: la-bar-wave 0.48s ease 60ms; }
-    #brand-btn:hover line:nth-child(3) { animation: la-bar-wave 0.48s ease 120ms; }
-    #brand-btn:hover line:nth-child(4) { animation: la-bar-wave 0.48s ease 180ms; }
-
-    /* Topbar timer, theme & settings */
-    #topbar-timer-btn .la-timer-hand {
-      transform-origin: 12px 13px;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    #topbar-timer-btn:hover .la-timer-hand { transform: rotate(90deg); }
-    #topbar-timer-btn .la-timer-top {
-      transition: transform 0.25s ease;
-    }
-    #topbar-timer-btn:hover .la-timer-top { transform: translateY(1.2px); }
-
-    #topbar-settings-btn svg {
-      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    #topbar-settings-btn:hover svg { transform: rotate(90deg); }
-
-    #topbar-theme-btn svg {
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    #topbar-theme-btn:hover svg { transform: rotate(28deg) scale(1.08); }
-
-    /* Dock icons */
-    .liquid-dock-add svg {
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .liquid-dock-add:hover svg { transform: rotate(90deg); }
-
-    .liquid-tab .la-cal-check,
-    .liquid-tab .la-list-line {
-      stroke-dasharray: 24;
-      stroke-dashoffset: 0;
-    }
-    .liquid-tab:hover .la-cal-check,
-    .liquid-tab.is-active .la-cal-check {
-      animation: la-stroke-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .liquid-tab:hover .la-list-line:nth-of-type(1),
-    .liquid-tab.is-active .la-list-line:nth-of-type(1) { animation: la-stroke-draw 0.35s ease 0ms forwards; }
-    .liquid-tab:hover .la-list-line:nth-of-type(2),
-    .liquid-tab.is-active .la-list-line:nth-of-type(2) { animation: la-stroke-draw 0.35s ease 70ms forwards; }
-    .liquid-tab:hover .la-list-line:nth-of-type(3),
-    .liquid-tab.is-active .la-list-line:nth-of-type(3) { animation: la-stroke-draw 0.35s ease 140ms forwards; }
-
-    .liquid-tab .la-grid-cell {
-      transform-box: fill-box;
-      transform-origin: center;
-    }
-    .liquid-tab:hover .la-grid-cell:nth-child(1),
-    .liquid-tab.is-active .la-grid-cell:nth-child(1) { animation: la-grid-pop 0.42s ease 0ms; }
-    .liquid-tab:hover .la-grid-cell:nth-child(2),
-    .liquid-tab.is-active .la-grid-cell:nth-child(2) { animation: la-grid-pop 0.42s ease 60ms; }
-    .liquid-tab:hover .la-grid-cell:nth-child(3),
-    .liquid-tab.is-active .la-grid-cell:nth-child(3) { animation: la-grid-pop 0.42s ease 120ms; }
-    .liquid-tab:hover .la-grid-cell:nth-child(4),
-    .liquid-tab.is-active .la-grid-cell:nth-child(4) { animation: la-grid-pop 0.42s ease 180ms; }
-
-    .liquid-tab .la-chart-bar {
-      transform-box: fill-box;
-      transform-origin: bottom center;
-    }
-    .liquid-tab:hover .la-chart-bar:nth-child(1),
-    .liquid-tab.is-active .la-chart-bar:nth-child(1) { animation: la-chart-grow 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0ms; }
-    .liquid-tab:hover .la-chart-bar:nth-child(2),
-    .liquid-tab.is-active .la-chart-bar:nth-child(2) { animation: la-chart-grow 0.42s cubic-bezier(0.22, 1, 0.36, 1) 70ms; }
-    .liquid-tab:hover .la-chart-bar:nth-child(3),
-    .liquid-tab.is-active .la-chart-bar:nth-child(3) { animation: la-chart-grow 0.42s cubic-bezier(0.22, 1, 0.36, 1) 140ms; }
-
-    /* Habit tile & streak icons */
-    .habit-tile:hover .la-sunrise,
-    .habit-tile:hover .la-drop,
-    .habit-tile:hover .la-dumbbell { animation: la-bounce-y 0.48s cubic-bezier(0.22, 1, 0.36, 1); }
-
-    .habit-tile:hover .la-pen,
-    .habit-tile:hover .la-moon,
-    .habit-tile:hover .la-walk,
-    .habit-tile:hover .la-lang,
-    .habit-tile:hover .la-book { animation: la-wiggle 0.5s ease; }
-
-    .habit-tile:hover .la-sparkle,
-    .habit-tile:hover .la-lotus {
-      animation: la-grid-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .habit-tile .la-pulse polyline {
-      stroke-dasharray: 48;
-      stroke-dashoffset: 0;
-    }
-    .habit-tile:hover .la-pulse polyline {
-      animation: la-pulse-draw 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .habit-tile:hover .la-coffee line {
-      animation: la-steam-rise 0.55s ease;
-    }
-
-    .habit-tile:hover .la-flame,
-    #topbar-streak:hover .la-flame {
-      transform-origin: bottom center;
-      animation: la-flame-flicker 0.52s ease;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .la-icon, .la-icon *, .la-flame, #brand-btn line, #topbar-settings-btn svg, #topbar-theme-btn svg, .liquid-dock-add svg {
-        animation: none !important;
-        transition: none !important;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="/src/utilities.css" />
+  <link rel="stylesheet" href="/src/styles.css" />
 </head>
 <body class="p-0 m-0 antialiased">
-  <canvas id="confetti-canvas"></canvas>
-  <div id="wall-tooltip" class="px-3 py-2 rounded-xl text-xs shadow-xl border" style="background:#11141a; color:#f3f5f8; border-color:rgba(255,255,255,0.14);"></div>
+  <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+  <div id="wall-tooltip" role="tooltip" class="px-3 py-2 rounded-xl text-xs shadow-xl border" style="background:#11141a; color:#f3f5f8; border-color:rgba(255,255,255,0.14);"></div>
 
   <div id="app" class="hl-shell flex flex-col">
     <!-- TOP BAR -->
-    <header class="sticky top-0 z-30 border-b backdrop-blur-md" style="padding-top: env(safe-area-inset-top, 0px); border-color: var(--hl-border); background-color: color-mix(in srgb, var(--hl-bg) 88%, transparent);">
+    <header class="sticky top-0 z-30 border-b backdrop-blur-md" style="padding-top: env(safe-area-inset-top, 0px); border-color: var(--hl-border); background-color: color-mix(in srgb, var(--hl-bg) 86%, transparent);">
       <div class="max-w-[1320px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
         <!-- Brand -->
-        <div class="flex items-center gap-2.5 sm:gap-4 min-w-0">
-          <button id="brand-btn" class="flex items-center gap-2.5 shrink-0 group" title="Voltar para Hoje">
-            <span class="w-8 h-8 rounded-xl flex items-center justify-center shadow-sm transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, #facc48 0%, #ff7a45 55%, #a3e635 100%);">
-              <svg class="w-4 h-4 text-[#0f1115]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
-                <line x1="5" y1="15" x2="5" y2="19"></line>
-                <line x1="9.7" y1="10" x2="9.7" y2="19"></line>
-                <line x1="14.3" y1="6" x2="14.3" y2="19"></line>
-                <line x1="19" y1="11" x2="19" y2="19"></line>
-              </svg>
-            </span>
-            <span class="font-bold tracking-tight text-base">Ritma</span>
-          </button>
-        </div>
+        <button type="button" id="brand-btn" class="flex items-center gap-2.5 shrink-0 group min-h-[44px]" aria-label="Voltar para Hoje" title="Voltar para Hoje">
+          <span class="w-8 h-8 rounded-xl flex items-center justify-center shadow-sm transition-transform group-hover:scale-105" style="background: linear-gradient(135deg, #facc48 0%, #ff7a45 55%, #a3e635 100%);">
+            <svg class="w-4 h-4 text-[#0f1115]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true">
+              <line x1="5" y1="15" x2="5" y2="19"></line>
+              <line x1="9.7" y1="10" x2="9.7" y2="19"></line>
+              <line x1="14.3" y1="6" x2="14.3" y2="19"></line>
+              <line x1="19" y1="11" x2="19" y2="19"></line>
+            </svg>
+          </span>
+          <span class="font-bold tracking-tight text-base">Ritma</span>
+        </button>
 
-        <!-- Right Status & Actions -->
-        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <!-- Right Status & Liquid Glass Actions -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div id="topbar-progress" class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium tnum" style="background-color: var(--hl-surface); border: 1px solid var(--hl-border);"></div>
           <div id="topbar-streak" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold tnum" style="background-color: var(--hl-surface); border: 1px solid var(--hl-border);"></div>
 
-          <button id="topbar-timer-btn" class="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:opacity-90" style="background-color: var(--hl-surface); border: 1px solid var(--hl-border); color: var(--hl-text-muted);" title="Timer de Foco">
-            <svg class="w-4 h-4 la-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path class="la-timer-hand" d="M12 9v4l2.5 1.5"/><path class="la-timer-top" d="M9 2h6"/></svg>
+          <button type="button" id="topbar-reminders-btn" class="liquid-btn-icon relative" aria-label="Abrir lembretes" title="Lembretes">
+            <svg class="w-4 h-4 la-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="reminders-badge" class="hidden absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center tnum" style="background: #FACC48; color: #12150D;">0</span>
           </button>
 
-          <button id="topbar-theme-btn" class="w-8 h-8 rounded-full hidden sm:flex items-center justify-center transition-colors hover:opacity-90" style="background-color: var(--hl-surface); border: 1px solid var(--hl-border); color: var(--hl-text-muted);" title="Alternar tema"></button>
-
-          <button id="topbar-settings-btn" class="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:opacity-90" style="background-color: var(--hl-surface); border: 1px solid var(--hl-border); color: var(--hl-text-muted);" title="Configurações e instalar no celular">
-            <svg class="w-4 h-4 la-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <button type="button" id="topbar-timer-btn" class="liquid-btn-icon" aria-label="Abrir timer de foco" title="Timer de Foco">
+            <svg class="w-4 h-4 la-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path class="la-timer-hand" d="M12 9v4l2.5 1.5"/><path class="la-timer-top" d="M9 2h6"/></svg>
           </button>
 
-          <!-- Auth Slot -->
+          <button type="button" id="topbar-theme-btn" class="liquid-btn-icon hidden sm:inline-flex" aria-label="Alternar tema" title="Alternar tema"></button>
+
+          <button type="button" id="topbar-settings-btn" class="liquid-btn-icon" aria-label="Abrir configurações" title="Configurações">
+            <svg class="w-4 h-4 la-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+
           <div id="topbar-auth" class="flex items-center"></div>
         </div>
       </div>
@@ -624,25 +66,25 @@
     <div id="auth-banner" class="hidden max-w-[1320px] w-full mx-auto px-4 sm:px-6 pt-4"></div>
 
     <!-- MAIN WORKSPACE -->
-    <main id="main-content" class="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-5 sm:py-6"></main>
+    <main id="main-content" tabindex="-1" class="flex-1 w-full max-w-[1320px] mx-auto px-3 sm:px-6 py-5 sm:py-6 focus:outline-none"></main>
 
-    <!-- BOTTOM SHORTCUT & STATUS BAR -->
-    <footer class="border-t mt-auto pb-24 sm:pb-28" style="border-color: var(--hl-border);">
+    <!-- FOOTER -->
+    <footer class="border-t mt-auto pb-28 sm:pb-32" style="border-color: var(--hl-border);">
       <div class="max-w-[1320px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs" style="color: var(--hl-text-muted);">
         <div class="hidden sm:flex items-center flex-wrap gap-3">
           <span class="inline-flex items-center gap-1.5"><span class="kbd-cap">←</span><span class="kbd-cap">→</span> <span>Navegar dias</span></span>
           <span class="inline-flex items-center gap-1.5"><span class="kbd-cap">1</span>–<span class="kbd-cap">7</span> <span>Marcar hábito</span></span>
-          <span class="inline-flex items-center gap-1.5"><span class="kbd-cap">T</span> <span>Ir para hoje</span></span>
-          <span class="inline-flex items-center gap-1.5"><span class="kbd-cap">N</span> <span>Novo hábito</span></span>
+          <span class="inline-flex items-center gap-1.5"><span class="kbd-cap">T</span> <span>Hoje</span></span>
+          <span class="inline-flex items-center gap-1.5"><span class="kbd-cap">N</span> <span>Adição rápida</span></span>
         </div>
         <div class="flex items-center gap-2 ml-auto">
-          <span id="footer-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="footer-mode-note">Modo demonstração · Entre com Google para salvar e sincronizar no celular</span>
+          <span id="footer-dot" class="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true"></span>
+          <span id="footer-mode-note">Modo demonstração · Entre com Google para salvar seus dados</span>
         </div>
       </div>
     </footer>
 
-    <!-- FLOATING LIQUID GLASS BOTTOM NAVIGATION -->
+    <!-- FLOATING LIQUID GLASS BOTTOM DOCK -->
     <div class="liquid-dock-wrap">
       <nav id="main-tabs" class="liquid-dock" aria-label="Navegação principal"></nav>
     </div>
@@ -650,7 +92,7 @@
 
   <!-- FOCUS TIMER MODAL -->
   <div id="timer-modal" role="dialog" aria-modal="true" aria-label="Timer de Foco" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(5, 7, 11, 0.72); backdrop-filter: blur(8px);">
-    <div class="hl-card w-full max-w-md max-h-[90dvh] overflow-y-auto hl-scroll rounded-3xl p-6 shadow-2xl relative" style="box-shadow: var(--hl-shadow);">
+    <div class="liquid-sheet w-full max-w-md max-h-[90dvh] overflow-y-auto hl-scroll rounded-3xl p-6 relative">
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2.5">
           <span id="timer-habit-icon" class="w-9 h-9 rounded-xl flex items-center justify-center"></span>
@@ -659,14 +101,14 @@
             <h3 id="timer-habit-title" class="text-base font-bold">Meditar</h3>
           </div>
         </div>
-        <button id="timer-close-btn" class="w-8 h-8 rounded-full flex items-center justify-center transition-colors" style="background-color: var(--hl-surface-2); color: var(--hl-text-muted);" aria-label="Fechar timer">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        <button type="button" id="timer-close-btn" class="liquid-btn-icon !w-9 !h-9" aria-label="Fechar timer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
       <div id="timer-habit-picker" class="mb-4 flex gap-1.5 overflow-x-auto pb-1 hl-scroll"></div>
       <div class="flex flex-col items-center justify-center py-3">
         <div class="relative w-52 h-52 flex items-center justify-center">
-          <svg class="w-52 h-52 -rotate-90" viewBox="0 0 200 200">
+          <svg class="w-52 h-52 -rotate-90" viewBox="0 0 200 200" aria-hidden="true">
             <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(139,147,162,0.16)" stroke-width="10"></circle>
             <circle id="timer-ring" cx="100" cy="100" r="86" fill="none" stroke="#b197fc" stroke-width="10" stroke-linecap="round" stroke-dasharray="540.35" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.35s linear, stroke 0.25s ease;"></circle>
           </svg>
@@ -677,94 +119,118 @@
         </div>
       </div>
       <div class="flex items-center justify-center gap-2.5 mt-3">
-        <button id="timer-reset-btn" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border); color: var(--hl-text);">Reiniciar</button>
-        <button id="timer-toggle-btn" class="px-6 py-2.5 rounded-xl text-sm font-bold transition-transform active:scale-95 flex items-center gap-2" style="background-color: #b197fc; color: #0f1115;">Iniciar</button>
-        <button id="timer-add1-btn" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border); color: var(--hl-text);">+1 min</button>
+        <button type="button" id="timer-reset-btn" class="liquid-btn liquid-btn-sm">Reiniciar</button>
+        <button type="button" id="timer-toggle-btn" class="px-6 min-h-[44px] rounded-full text-sm font-extrabold transition-transform active:scale-95" style="background-color: #b197fc; color: #0f1115;">Iniciar</button>
+        <button type="button" id="timer-add1-btn" class="liquid-btn liquid-btn-sm">+1 min</button>
       </div>
-      <button id="timer-complete-btn" class="w-full mt-4 py-2.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border-strong); color: var(--hl-text);">
-        Concluir e registrar sessão agora
-      </button>
+      <button type="button" id="timer-complete-btn" class="liquid-btn w-full mt-4">Concluir e registrar sessão agora</button>
     </div>
   </div>
 
-  <!-- SETTINGS / INSTALL MODAL -->
+  <!-- SETTINGS / INSTALL / ACCESSIBILITY MODAL -->
   <div id="settings-modal" role="dialog" aria-modal="true" aria-label="Configurações" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(5, 7, 11, 0.72); backdrop-filter: blur(8px);">
-    <div class="hl-card w-full max-w-md max-h-[90dvh] overflow-y-auto hl-scroll rounded-3xl p-6 shadow-2xl my-auto">
+    <div class="liquid-sheet w-full max-w-md max-h-[90dvh] overflow-y-auto hl-scroll rounded-3xl p-6 my-auto">
       <div class="flex items-center justify-between mb-5">
         <div>
           <h3 class="text-lg font-bold">Configurações</h3>
-          <p id="settings-account-label" class="text-xs mt-0.5" style="color: var(--hl-text-muted);">Entre com Google para sincronizar seus hábitos.</p>
+          <p id="settings-account-label" class="text-xs mt-0.5" style="color: var(--hl-text-muted);">Entre com Google para sincronizar seus dados.</p>
         </div>
-        <button id="settings-close-btn" class="w-8 h-8 rounded-full flex items-center justify-center" style="background-color: var(--hl-surface-2); color: var(--hl-text-muted);">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        <button type="button" id="settings-close-btn" class="liquid-btn-icon !w-9 !h-9" aria-label="Fechar configurações">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
       <div class="space-y-3">
         <!-- Install on Phone Box -->
-        <div class="p-3.5 rounded-2xl" style="background-color: rgba(163, 230, 53, 0.08); border: 1px solid rgba(163, 230, 53, 0.25);">
-          <div class="text-sm font-bold flex items-center gap-2">
-            <span>Instalar Ritma no celular</span>
-          </div>
+        <div class="p-3.5 rounded-2xl" style="background-color: rgba(163, 230, 53, 0.08); border: 1px solid rgba(163, 230, 53, 0.28);">
+          <div class="text-sm font-bold">Instalar Ritma no celular</div>
           <p class="text-xs mt-1 leading-relaxed" style="color: var(--hl-text-muted);">
             <strong>iPhone (Safari):</strong> toque em <em>Compartilhar</em> → <em>Adicionar à Tela de Início</em>.<br />
-            <strong>Android (Chrome):</strong> toque no menu <em>⋮</em> → <em>Instalar aplicativo</em>.
+            <strong>Android (Chrome):</strong> toque em <em>⋮</em> → <em>Instalar aplicativo</em>.
           </p>
-          <button id="btn-pwa-install" class="hidden mt-2.5 w-full py-2 rounded-xl text-xs font-extrabold" style="background: #A3E635; color: #0f1115;">
-            Instalar aplicativo agora
-          </button>
+          <button type="button" id="btn-pwa-install" class="hidden mt-2.5 liquid-btn-lime w-full">Instalar aplicativo agora</button>
         </div>
 
-        <!-- Theme Appearance Switcher (Visible on all devices) -->
-        <div class="p-3.5 rounded-2xl flex items-center justify-between gap-3" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border);">
+        <!-- Theme Appearance Switcher (Escuro / Claro / Sistema) -->
+        <div class="p-3.5 rounded-2xl space-y-2.5" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border);">
           <div>
             <div class="text-sm font-semibold">Aparência</div>
-            <div class="text-xs" style="color: var(--hl-text-muted);">Modo escuro ou claro</div>
+            <div class="text-xs" style="color: var(--hl-text-muted);">Escuro, claro ou automático do sistema</div>
           </div>
-          <div class="inline-flex p-1 rounded-full shrink-0" style="background-color: var(--hl-pill-bg); border: 1px solid var(--hl-border);">
-            <button type="button" id="btn-theme-dark" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all">Escuro</button>
-            <button type="button" id="btn-theme-light" class="px-3 py-1.5 rounded-full text-xs font-bold transition-all">Claro</button>
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-full" style="background-color: var(--hl-pill-bg); border: 1px solid var(--hl-border);">
+            <button type="button" id="btn-theme-dark" class="min-h-[34px] rounded-full text-xs font-bold transition-all">Escuro</button>
+            <button type="button" id="btn-theme-light" class="min-h-[34px] rounded-full text-xs font-bold transition-all">Claro</button>
+            <button type="button" id="btn-theme-system" class="min-h-[34px] rounded-full text-xs font-bold transition-all">Sistema</button>
           </div>
         </div>
 
-        <button id="btn-export-json" class="w-full flex items-center justify-between p-3.5 rounded-2xl text-left transition-colors hover:opacity-90" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border);">
+        <!-- Accessibility: Reduce Transparency -->
+        <label for="toggle-reduce-transparency" class="p-3.5 rounded-2xl flex items-center justify-between gap-3 cursor-pointer" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border);">
           <div>
-            <div class="text-sm font-semibold">Exportar backup (JSON)</div>
-            <div class="text-xs" style="color: var(--hl-text-muted);">Baixe seus hábitos e histórico</div>
+            <div class="text-sm font-semibold">Reduzir transparência</div>
+            <div class="text-xs" style="color: var(--hl-text-muted);">Superfícies sólidas para maior contraste</div>
           </div>
-          <svg class="w-4 h-4 shrink-0" style="color: var(--hl-text-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="glass-switch shrink-0">
+            <input id="toggle-reduce-transparency" type="checkbox" class="sr-only" />
+            <span class="glass-switch-track" aria-hidden="true"><span class="glass-switch-thumb"></span></span>
+          </span>
+        </label>
+
+        <!-- Data Exports -->
+        <button type="button" id="btn-export-json" class="w-full flex items-center justify-between p-3.5 rounded-2xl text-left transition-colors hover:opacity-90" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border);">
+          <div>
+            <div class="text-sm font-semibold">Exportar backup completo (JSON)</div>
+            <div class="text-xs" style="color: var(--hl-text-muted);">Hábitos, metas, finanças, agenda, diário e memórias</div>
+          </div>
+          <svg class="w-4 h-4 shrink-0" style="color: var(--hl-text-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
 
-        <button id="btn-seed-defaults" class="w-full flex items-center justify-between p-3.5 rounded-2xl text-left transition-colors hover:opacity-90" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border);">
+        <button type="button" id="btn-export-csv" class="w-full flex items-center justify-between p-3.5 rounded-2xl text-left transition-colors hover:opacity-90" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border);">
           <div>
-            <div class="text-sm font-semibold">Adicionar 7 hábitos recomendados</div>
-            <div class="text-xs" style="color: var(--hl-text-muted);">Cria a rotina inicial na sua conta</div>
+            <div class="text-sm font-semibold">Exportar finanças (CSV)</div>
+            <div class="text-xs" style="color: var(--hl-text-muted);">Planilha compatível com Excel e Sheets</div>
           </div>
-          <svg class="w-4 h-4 shrink-0" style="color: #a3e635;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          <svg class="w-4 h-4 shrink-0" style="color: var(--hl-mint-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         </button>
 
-        <button id="btn-clear-logs" class="w-full flex items-center justify-between p-3.5 rounded-2xl text-left transition-colors hover:opacity-90" style="background-color: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25);">
+        <button type="button" id="btn-seed-defaults" class="w-full flex items-center justify-between p-3.5 rounded-2xl text-left transition-colors hover:opacity-90" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border);">
           <div>
-            <div class="text-sm font-semibold text-red-400">Limpar histórico de check-ins</div>
+            <div class="text-sm font-semibold">Carregar kit inicial Ritma</div>
+            <div class="text-xs" style="color: var(--hl-text-muted);">Adiciona hábitos, 3 metas e lembretes iniciais</div>
+          </div>
+          <svg class="w-4 h-4 shrink-0" style="color: var(--hl-lime-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+
+        <button type="button" id="btn-clear-logs" class="w-full flex items-center justify-between p-3.5 rounded-2xl text-left transition-colors hover:opacity-90" style="background-color: var(--hl-danger-bg); border: 1px solid var(--hl-danger-border);">
+          <div>
+            <div class="text-sm font-semibold" style="color: var(--hl-danger-text);">Limpar histórico de check-ins</div>
             <div class="text-xs" style="color: var(--hl-text-muted);">Mantém seus hábitos e zera as marcações</div>
           </div>
-          <svg class="w-4 h-4 shrink-0 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          <svg class="w-4 h-4 shrink-0" style="color: var(--hl-danger-text);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
         </button>
 
-        <button id="btn-sign-out" class="hidden w-full py-2.5 rounded-2xl text-xs font-bold transition-colors hover:opacity-90" style="background-color: var(--hl-surface-2); border: 1px solid var(--hl-border-strong); color: var(--hl-text);">
-          Sair da conta
-        </button>
+        <button type="button" id="btn-sign-out" class="hidden liquid-btn w-full">Sair da conta</button>
       </div>
     </div>
   </div>
 
   <!-- NEW / EDIT HABIT MODAL -->
-  <div id="habit-modal" role="dialog" aria-modal="true" aria-label="Novo hábito" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(5, 7, 11, 0.72); backdrop-filter: blur(8px);">
-    <div id="habit-modal-body" class="hl-card w-full max-w-lg max-h-[90dvh] overflow-y-auto hl-scroll rounded-3xl p-5 sm:p-6 shadow-2xl my-auto"></div>
+  <div id="habit-modal" role="dialog" aria-modal="true" aria-label="Hábito" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(5, 7, 11, 0.72); backdrop-filter: blur(8px);">
+    <div id="habit-modal-body" class="liquid-sheet w-full max-w-lg max-h-[90dvh] overflow-y-auto hl-scroll rounded-3xl p-5 sm:p-6 my-auto"></div>
   </div>
 
-  <!-- TOAST CONTAINER -->
-  <div id="toast-container" class="fixed bottom-24 left-1/2 z-50 pointer-events-none"></div>
+  <!-- DYNAMIC MODAL (Quick-Add, Goals, Finance, Agenda, Journal, Memories, Reminders, Year Plan) -->
+  <div id="dynamic-modal" role="dialog" aria-modal="true" aria-label="Modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background: rgba(5, 7, 11, 0.72); backdrop-filter: blur(8px);">
+    <div id="dynamic-modal-body" class="liquid-sheet w-full max-w-lg max-h-[90dvh] overflow-y-auto hl-scroll rounded-3xl p-5 sm:p-6 my-auto"></div>
+  </div>
+
+  <!-- CONFIRM DELETE MODAL -->
+  <div id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" class="fixed inset-0 z-[60] hidden items-center justify-center p-4" style="background: rgba(5, 7, 11, 0.78); backdrop-filter: blur(8px);">
+    <div id="confirm-modal-body" class="liquid-sheet w-full max-w-sm rounded-3xl p-6 my-auto"></div>
+  </div>
+
+  <!-- TOAST CONTAINER (Accessible aria-live) -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true" class="fixed bottom-24 left-1/2 z-50 pointer-events-none"></div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -1,5 +1,14 @@
-const CACHE_NAME = 'ritma-shell-v7';
-const SHELL_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png'];
+const CACHE_NAME = 'ritma-shell-v11';
+const SHELL_ASSETS = [
+  '/',
+  '/manifest.webmanifest',
+  '/icon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/src/utilities.css',
+  '/src/styles.css',
+  '/src/main.js'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
